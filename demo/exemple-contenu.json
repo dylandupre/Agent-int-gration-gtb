@@ -1,0 +1,401 @@
+{
+ "_note": "Contenu d'exemple ajouté par demo/creer_exemple.py à ce que produit le code en mode démo. Tout ce qui est ici est fictif.",
+ "chateau-montvillargenne": {
+  "etape": 2,
+  "progression": 30,
+  "responsable": "demo",
+  "sources": [
+   {
+    "statut": "ok",
+    "nom": "Module bastion",
+    "detail": "cowool-chateau-de-montviallargenne-crear · en ligne · détecté au scan de 07:00 (+1)"
+   },
+   {
+    "statut": "ok",
+    "nom": "Projet Odoo (CSM)",
+    "detail": "« Château de Montvillargenne » · étape Intégration"
+   },
+   {
+    "statut": "ok",
+    "nom": "Devis",
+    "detail": "DEV-2026-0412 · 3 lignes d'équipements lues"
+   },
+   {
+    "statut": "ok",
+    "nom": "Dossier Drive",
+    "detail": "« Château de Montvillargenne » · 23 fichiers, 9 utiles, 14 écartés"
+   },
+   {
+    "statut": "miss",
+    "nom": "Plans d'étage",
+    "detail": "Aucun plan dans le dossier. Question posée."
+   },
+   {
+    "statut": "ok",
+    "nom": "Connexions du module",
+    "detail": "2 connexions actives : hangar-UG56, ISMA-CTA-SalonDebussy"
+   },
+   {
+    "statut": "ok",
+    "nom": "Variables remontées",
+    "detail": "221 variables (9 + 212)"
+   },
+   {
+    "statut": "ok",
+    "nom": "Projet Designer",
+    "detail": "« Château de Montvillargenne » créé par l'équipe"
+   }
+  ],
+  "questions": [
+   {
+    "cle": "devis.equipement-sans-variable",
+    "titre": "Le compteur d'énergie du devis : on l'intègre ?",
+    "contexte": "Le devis (ligne 3) mentionne un compteur d'énergie général, mais aucune variable du module ne lui correspond.",
+    "bloquante": false,
+    "portee": "site",
+    "choix": [
+     "Je l'ajoute dans une connexion du module, l'agent l'intégrera ensuite",
+     "On le retire du périmètre de ce site"
+    ]
+   },
+   {
+    "cle": "drive.plans-manquants",
+    "titre": "Pouvez-vous m'envoyer les plans d'étage ?",
+    "contexte": "Aucun plan dans le dossier Drive. Sans plan, je ne fais ni les plans SVG ni le synoptique des zones. Le reste de l'intégration peut avancer.",
+    "bloquante": false,
+    "portee": "site",
+    "choix": []
+   },
+   {
+    "cle": "filpilote.zones-pieces",
+    "titre": "Quelle pièce correspond à chaque zone FilPilote-Château-1 à 21 ?",
+    "contexte": "Le devis et la liste d'équipements ne donnent pas la correspondance. En attendant, j'affiche les numéros de zone.",
+    "bloquante": false,
+    "portee": "site",
+    "choix": []
+   },
+   {
+    "cle": "cta.extraction-sans-retour-de-marche",
+    "titre": "Équipement sans retour de marche : j'affiche « Commandé » au lieu de « En marche » ?",
+    "contexte": "L'extraction de la CTA n'a qu'une commande, pas de retour de marche. Si vous répondez pour tous les sites, je ne reposerai plus la question.",
+    "bloquante": false,
+    "portee": "general",
+    "choix": []
+   },
+   {
+    "cle": "cta.codage-regime-illisible",
+    "titre": "Régime chaud / froid : que faire si 7 jours d'historique ne suffisent pas à lire le codage ?",
+    "contexte": "Je vérifie ModeFroidCTA sur l'historique avant d'animer. S'il n'a pas changé sur 7 jours, je ne peux pas savoir si 1 veut dire froid ou chaud.",
+    "bloquante": false,
+    "portee": "general",
+    "choix": []
+   }
+  ],
+  "rapport": {
+   "resume": "Je propose d'intégrer 2 équipements dans le projet Designer « Château de Montvillargenne » : la CTA du Salon Debussy (automate ISMA, BACnet) et les radiateurs en fil pilote du hangar (passerelle UG56). Je garde 9 + 43 variables sur les 221 qui remontent. Un équipement du devis n'a aucune variable : je vous pose la question avant de décider.",
+   "equipements": [
+    {
+     "nom": "CTA Salon Debussy",
+     "src": "Connexion ISMA-CTA-SalonDebussy · automate ISMA AAC20 · BACnet",
+     "garde": "9 / 9 variables",
+     "mo": "CTA - Salon (nouveau modèle d'objet)",
+     "pourquoi": "Le devis (ligne 1) mentionne « CTA salle de réception », les 4 photos du dossier montrent une CTA simple flux avec batterie froide, et les 9 variables de la connexion correspondent à ce schéma.",
+     "vars": [
+      [
+       "CommandeSoufflage",
+       "Binary",
+       "L/E",
+       "Commande ventilateur soufflage",
+       "Commande Marche / Arrêt"
+      ],
+      [
+       "RetourCmdSoufflageOK",
+       "Binary",
+       "L",
+       "Retour de marche soufflage",
+       "État affiché sur le symbole"
+      ],
+      [
+       "CommandeExtraction",
+       "Binary",
+       "L/E",
+       "Commande ventilateur extraction",
+       "Commande Marche / Arrêt"
+      ],
+      [
+       "ConsigneTemperature",
+       "Float",
+       "L/E",
+       "Consigne de soufflage (°C)",
+       "Consigne réglable"
+      ],
+      [
+       "TempSoufflage",
+       "Float",
+       "L",
+       "Température soufflage (°C)",
+       "Affichage et courbe 7 jours"
+      ],
+      [
+       "TempReprise",
+       "Float",
+       "L",
+       "Température reprise (°C)",
+       "Affichage et courbe 7 jours"
+      ],
+      [
+       "VanneFroide",
+       "Float",
+       "L",
+       "Ouverture vanne froide (%)",
+       "Jauge et courbe"
+      ],
+      [
+       "ModeFroidCTA",
+       "Binary",
+       "L/E",
+       "Régime chaud / froid",
+       "Codage à vérifier sur 7 jours"
+      ],
+      [
+       "DefautAntigel",
+       "Binary",
+       "L",
+       "Défaut antigel",
+       "Alarme, bandeau d'état"
+      ]
+     ],
+     "contenus": [
+      "Représentation « Détail CTA » (Bibliothèque, planche 4)",
+      "Symbole de plan à poser à 0,75",
+      "Synoptique de la CTA avec bandeau d'état",
+      "Courbe 7 jours : soufflage, reprise, consigne, vanne froide",
+      "Commandes : marche soufflage, marche extraction, consigne, régime"
+     ],
+     "decisions": [
+      "Il n'y a pas de retour de marche pour l'extraction. J'affiche son état à partir de la commande et je l'écris « commande » sur le symbole, pas « en marche ».",
+      "Avant d'animer le régime, je lis 7 jours d'historique de ModeFroidCTA pour savoir si 1 veut dire froid ou chaud. Je ne le devine pas."
+     ]
+    },
+    {
+     "nom": "Radiateurs fil pilote",
+     "src": "Connexion hangar-UG56 · passerelle Milesight UG56",
+     "garde": "43 / 212 variables",
+     "mo": "Fil pilote - Zone (nouveau modèle d'objet)",
+     "pourquoi": "Le devis (ligne 2) mentionne le pilotage des radiateurs par fil pilote. La passerelle remonte des points FilPilote-Château-1 à FilPilote-Château-21, avec 9 champs chacun, plus le module de supervision.",
+     "vars": [
+      [
+       "FilPilote-Château-N.presentValue",
+       "ULong",
+       "L",
+       "Ordre fil pilote en cours",
+       "Gardée : état de la zone"
+      ],
+      [
+       "FilPilote-Château-N.status",
+       "Float",
+       "L",
+       "Statut de communication",
+       "Gardée : perte de communication"
+      ],
+      [
+       "ScorpioConnectModule",
+       "—",
+       "L",
+       "Santé du module",
+       "Gardée : 1 variable de supervision"
+      ],
+      [
+       "deltaValue, maxInterval, minInterval",
+       "Float",
+       "L",
+       "Réglages de remontée",
+       "Écartées : pas utiles en exploitation"
+      ],
+      [
+       "reportableChange, resolution, tagValue, type",
+       "Float",
+       "L",
+       "Paramètres techniques",
+       "Écartées : pas utiles en exploitation"
+      ]
+     ],
+     "contenus": [
+      "Représentation « Zone fil pilote » (ligne de liste et symbole de plan)",
+      "Liste des 21 zones avec état et communication",
+      "Pas de synoptique tant que les plans manquent"
+     ],
+     "decisions": [
+      "Je garde 2 variables par zone (21 × 2) et la santé du module, soit 43 variables.",
+      "Je n'ai pas la correspondance entre FilPilote-Château-1…21 et les pièces. J'utilise les numéros comme noms affichés en attendant."
+     ]
+    }
+   ],
+   "manque": [
+    [
+     "Compteur d'énergie général",
+     "Devis ligne 3. Aucune variable dans le module. À ajouter dans une connexion du module, ou à retirer du périmètre."
+    ]
+   ],
+   "import": "import-montvillargenne.csv · 43 variables UG56 au format du modèle du module, séparateur « ; ». Les 9 variables BACnet sont déjà dans l'acquisition."
+  }
+ },
+ "beaumier-val-thorens": {
+  "etape": 5,
+  "progression": 58,
+  "responsable": "demo",
+  "sources": [
+   {
+    "statut": "ok",
+    "nom": "Module bastion",
+    "detail": "beaumier-val-thorens · en ligne · 3 connexions"
+   },
+   {
+    "statut": "ok",
+    "nom": "Projet Odoo (CSM)",
+    "detail": "« Beaumier Val Thorens »"
+   },
+   {
+    "statut": "ok",
+    "nom": "Devis",
+    "detail": "4 équipements : 2 CTA, chaufferie, ventilo-convecteurs des chambres"
+   },
+   {
+    "statut": "ok",
+    "nom": "Dossier Drive",
+    "detail": "31 fichiers, 12 utiles : AF, photos des CTA, plans des 5 étages"
+   },
+   {
+    "statut": "ok",
+    "nom": "Validation 1",
+    "detail": "Périmètre validé le 28/11"
+   },
+   {
+    "statut": "ok",
+    "nom": "Validation 2",
+    "detail": "Maquettes validées le 29/11"
+   },
+   {
+    "statut": "wait",
+    "nom": "Construction Designer",
+    "detail": "Chaufferie terminée. En cours : CTA 1. À suivre : CTA 2, ventilo-convecteurs."
+   }
+  ],
+  "questions": [
+   {
+    "cle": "vc.chambres-sans-variable",
+    "titre": "84 ventilo-convecteurs au devis, 82 dans le module : où sont les 2 autres ?",
+    "contexte": "Les chambres 412 et 415 n'ont aucune variable. Je construis les 82 autres et je laisse ces deux chambres de côté en attendant.",
+    "bloquante": false,
+    "portee": "site",
+    "choix": [
+     "Ils seront ajoutés au module plus tard",
+     "Ces deux chambres ne sont pas équipées"
+    ]
+   }
+  ],
+  "construction": {
+   "equipement_en_cours": "CTA 1 · Hall",
+   "equipements": [
+    {
+     "nom": "Chaufferie",
+     "statut": "fait"
+    },
+    {
+     "nom": "CTA 1 · Hall",
+     "statut": "en_cours"
+    },
+    {
+     "nom": "CTA 2 · Spa",
+     "statut": "a_faire"
+    },
+    {
+     "nom": "Ventilo-convecteurs · 82 chambres",
+     "statut": "a_faire"
+    }
+   ],
+   "taches": [
+    {
+     "texte": "Variables de la CTA 1 importées dans le module (24)",
+     "statut": "fait"
+    },
+    {
+     "texte": "Modèle objet « CTA double flux » créé",
+     "statut": "fait"
+    },
+    {
+     "texte": "Attributs de transformation créés (6)",
+     "statut": "fait"
+    },
+    {
+     "texte": "Instanciation : CTA 1 liée à ses 24 variables",
+     "statut": "fait"
+    },
+    {
+     "texte": "Représentation « Détail CTA » (Bibliothèque, planche 4)",
+     "statut": "en_cours"
+    },
+    {
+     "texte": "Synoptique de la CTA avec bandeau d'état",
+     "statut": "a_faire"
+    },
+    {
+     "texte": "Courbe 7 jours : soufflage, reprise, consigne",
+     "statut": "a_faire"
+    },
+    {
+     "texte": "Commandes : marche, consigne, régime",
+     "statut": "a_faire"
+    },
+    {
+     "texte": "Création du tableau de bord « Détail CTA 1 »",
+     "statut": "a_faire"
+    },
+    {
+     "texte": "Contrôle : pages ouvertes, variables liées",
+     "statut": "a_faire"
+    }
+   ],
+   "simulation": true
+  },
+  "activite": "CTA 1 : représentation « Détail CTA » (Bibliothèque, planche 4)"
+ },
+ "reponses": [
+  {
+   "cle": "ug56.variables-de-reglage",
+   "titre": "Variables de réglage des passerelles UG56 : je les écarte ?",
+   "reponse": "Oui, on les écarte toujours. Seules presentValue et status servent en exploitation.",
+   "origine": "APPEE Solution",
+   "repondu_par": "demo",
+   "date": "27/11/2026 15:30"
+  }
+ ],
+ "historique": [
+  {
+   "date": "30/11/2026 08:12",
+   "projet": "beaumier-val-thorens",
+   "texte": "Chaufferie terminée : modèle objet, 3 instances, représentation, synoptique, 2 courbes, tableau de bord.",
+   "humain": false
+  },
+  {
+   "date": "30/11/2026 07:42",
+   "projet": "chateau-montvillargenne",
+   "texte": "Rapport d'analyse prêt. 5 questions posées. Mail envoyé au responsable du projet.",
+   "humain": false
+  },
+  {
+   "date": "29/11/2026 16:40",
+   "projet": "beaumier-val-thorens",
+   "texte": "Validation 2 : maquettes donnée.",
+   "humain": true,
+   "par": "demo"
+  },
+  {
+   "date": "28/11/2026 10:15",
+   "projet": "beaumier-val-thorens",
+   "texte": "Validation 1 : périmètre et variables donnée.",
+   "humain": true,
+   "par": "demo"
+  }
+ ]
+}

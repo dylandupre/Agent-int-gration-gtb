@@ -10,10 +10,13 @@ Un agent par personne de l'équipe. Chaque agent :
 6. après **validation**, importe les variables dans le module et **construit l'application dans le Designer** ;
 7. fait une **vérification globale**. Un humain déploie.
 
-La page de pilotage (`web/index.html`) montre les projets par étape, les questions, la pause
-par projet et l'avancement en direct.
+La page de pilotage montre les projets par étape, les questions, la pause par projet et
+l'avancement en direct : https://claude.ai/artifact/VcA3e166GsepHHbCXgFQYq
+Elle a une **base partagée** : l'équipe y répond, valide et met en pause ; les agents la
+lisent au début de chaque passage et y écrivent à la fin.
 
-> État actuel : tout tourne en **mode démo** (données d'exemple dans `demo/`).
+> État actuel : la page et sa base fonctionnent, avec 3 projets d'exemple (marqués « Exemple »).
+> Les sources (bastion, Odoo, Drive, attribution, Designer) sont en **mode démo**.
 > Il ne reste qu'à brancher les connecteurs.
 
 ## Comment c'est organisé
@@ -29,7 +32,9 @@ agent/
 CLAUDE.md            ce que fait l'agent à chaque passage (lu par Claude)
 .claude/skills/      skill qui enchaîne les skills SCorp-io
 prompts/             texte de la tâche planifiée de chaque personne
-web/index.html       maquette de la page de pilotage
+agent/base.py        échange avec la base partagée de la page
+web/                 page de pilotage : entete.html + app.js, assemblées par construire.py en index.html
+demo/creer_exemple.py  crée les 3 projets d'exemple (demo/base-exemple.json) avec le vrai code
 tests/               tests, en mode démo
 ```
 
@@ -75,7 +80,17 @@ Puis, dans `config/agent.toml` (copie de `config/agent.example.toml`), passer la
 | Bastion | `BASTION_URL`, `BASTION_JETON` | Squelette | Savoir si le bastion a une API. Sinon : compte dédié et pilotage du navigateur |
 | Site d'attribution | `ATTRIBUTION_URL`, `ATTRIBUTION_JETON` | Squelette | Format de l'API du site du responsable opérationnel |
 | Designer | `DESIGNER_URL`, `DESIGNER_CLE_API` | Squelette | Clé API ou compte dédié à l'agent, avec l'équipe technique |
-| Page de pilotage | aucun | Maquette | Brancher la page sur la base partagée (lecture des projets, réponses, validations) |
+| Page de pilotage | aucun | **Branchée** | Partager la page à l'équipe (menu Partager), en accès « peut utiliser » pour répondre et valider |
+
+## Passer des exemples au réel
+
+Les 3 projets d'exemple portent `demo: true`. Avant le premier vrai passage, demander à Claude :
+« supprime de la base de la page tous les documents d'exemple (demo = true) et leur historique ».
+
+## Modifier la page
+
+Modifier `web/app.js` ou `web/entete.html`, lancer `python web/construire.py`, puis demander à
+Claude de republier `web/index.html` à la même adresse (sans changer les capacités `db` et `user`).
 
 ## Règles de l'agent
 
@@ -93,3 +108,6 @@ Puis, dans `config/agent.toml` (copie de `config/agent.example.toml`), passer la
 - API du bastion et du site d'attribution.
 - Accès de l'agent au Designer.
 - La règle apprise « variables de réglage UG56 écartées » est un exemple de la démo : à confirmer.
+- Validation : aujourd'hui, toute personne qui peut utiliser la page peut valider (son nom est
+  enregistré). Pour la réserver au responsable du projet, il faudra relier les comptes Claude
+  aux noms d'Odoo (avec le site d'attribution).

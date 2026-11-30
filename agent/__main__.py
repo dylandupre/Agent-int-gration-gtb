@@ -84,6 +84,12 @@ def main(argv: list[str] | None = None) -> None:
     a.add_argument("--etape", required=True, type=int, help="Numéro de l'étape terminée (0 à 7)")
     a.add_argument("--activite", default="")
 
+    b1 = sp.add_parser("depuis-base", help="Construire travail/etat.json depuis l'export de la base")
+    b1.add_argument("--dossier", default="travail/base")
+    b2 = sp.add_parser("vers-base", help="Écrire les opérations à envoyer à la base")
+    b2.add_argument("--dossier", default="travail/base")
+    b2.add_argument("--sortie", default="travail/vers-base.json")
+
     for nom in ("pause", "reprendre"):
         x = sp.add_parser(nom)
         x.add_argument("--projet", required=True)
@@ -180,6 +186,25 @@ def main(argv: list[str] | None = None) -> None:
         p.pause = args.cmd == "pause"
         etat.noter(p.id, "Projet mis en pause." if p.pause else "Projet repris.", humain=True)
         sortie = {"ok": True, "pause": p.pause}
+
+    elif args.cmd == "depuis-base":
+        from .base import depuis_base
+
+        etat = depuis_base(Path(args.dossier))
+        etat.ecrire(conf.etat)
+        (Path(args.dossier) / "etat-initial.json").write_text(
+            json.dumps(etat.vers_dict(), ensure_ascii=False), encoding="utf-8")
+        sortie = {"projets": len(etat.projets), "reponses": len(etat.reponses.reponses), "historique": len(etat.historique)}
+
+    elif args.cmd == "vers-base":
+        from .base import vers_base
+
+        f = Path(args.dossier) / "etat-initial.json"
+        avant = Etat.depuis_dict(json.loads(f.read_text(encoding="utf-8"))) if f.exists() else None
+        ops = vers_base(etat, avant)
+        Path(args.sortie).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.sortie).write_text(json.dumps(ops, ensure_ascii=False, indent=1), encoding="utf-8")
+        sortie = {"operations": len(ops), "fichier": args.sortie}
 
     elif args.cmd == "resume":
         lignes = [f"Dernier scan : {etat.dernier_scan or 'jamais'} · {etat.nb_modules} modules"]

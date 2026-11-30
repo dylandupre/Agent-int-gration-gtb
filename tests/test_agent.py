@@ -202,5 +202,41 @@ class Sauvegarde(unittest.TestCase):
         self.assertEqual(relu.projets["cinema-melun"].colonne, "bloque")
 
 
+class Base(unittest.TestCase):
+    def test_aller_retour_par_la_base(self):
+        import json, tempfile
+        from pathlib import Path
+        from agent.base import depuis_base, vers_base
+
+        etat = Etat()
+        c = demo()
+        pipeline.scanner(etat, c, "30/11/2026 08:00")
+        for p in pipeline.attribuer(etat, c, "demo"):
+            pipeline.preparer(etat, c, p)
+        ops = vers_base(etat)
+        with tempfile.TemporaryDirectory() as d:
+            par_coll = {}
+            for o in ops:
+                par_coll.setdefault(o["collection"], []).append({"id": o["doc_id"], "data": o["data"]})
+            for coll, docs in par_coll.items():
+                nom = "meta.json" if coll == "meta" else f"{coll}.json"
+                contenu = docs[0] if coll == "meta" else docs
+                Path(d, nom).write_text(json.dumps(contenu, ensure_ascii=False))
+            relu = depuis_base(Path(d))
+        self.assertEqual(set(relu.projets), set(etat.projets))
+        self.assertEqual(relu.nb_modules, etat.nb_modules)
+        self.assertEqual(vers_base(relu, relu), [])  # rien de changé : rien à écrire
+
+    def test_seuls_les_changements_sont_ecrits(self):
+        from agent.base import vers_base
+
+        etat = Etat()
+        pipeline.scanner(etat, demo(), "30/11/2026 08:00")
+        avant = Etat.depuis_dict(etat.vers_dict())
+        etat.projets["cinema-melun"].pause = True
+        ops = vers_base(etat, avant)
+        self.assertEqual([(o["collection"], o["doc_id"]) for o in ops], [("projets", "cinema-melun")])
+
+
 if __name__ == "__main__":
     unittest.main()

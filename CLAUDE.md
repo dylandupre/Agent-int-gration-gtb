@@ -28,11 +28,15 @@ SCorp-io utiliser à chaque étape.
 ## Déroulé d'un passage
 
 ### 1. Récupérer l'état partagé
-- Lis la base de la page de pilotage (outil `ArtifactData`, collection `etat`, document `equipe`)
-  et écris-la dans `travail/etat.json`. Si elle est vide, pars d'un état vide.
+La base partagée est celle de la page de pilotage : https://claude.ai/artifact/VcA3e166GsepHHbCXgFQYq
+- Avec l'outil `ArtifactData`, action `list`, `out_dir` = `travail/base`, lis les collections
+  `projets`, `reponses`, `historique` (query triée sur `tri` desc, limite 200) et `meta`.
+- Puis : `python -m agent depuis-base --dossier travail/base`
 - Si `drive = "reel"` dans la config : liste les dossiers clients avec le connecteur
   **Google Drive** de Claude et écris `travail/drive.json`
   (format : `{"<dossier>": [{"nom": ..., "type": ..., "lien": ...}]}`).
+- Lis les `demandes` non traitées des projets (bouton « Modifier » de la page) : corrige le
+  rapport, puis marque la demande `traitee: true`.
 
 ### 2. Scanner
 ```
@@ -85,9 +89,16 @@ Mail aux destinataires de `[notifications]` pour : nouveau module, nouvelle ques
 bloquante, rapport prêt, vérification terminée.
 
 ### 6. Enregistrer l'état partagé
-Réécris `travail/etat.json` dans la base de la page (`ArtifactData`, collection `etat`,
-document `equipe`). Relis la base juste avant d'écrire : un autre agent a pu la modifier.
-Fusionne projet par projet, ne remplace jamais les projets des autres.
+- Vide `activite` des projets sur lesquels tu as fini de travailler (la page n'affiche
+  l'anneau qui tourne que si `activite` est rempli).
+- `python -m agent vers-base --dossier travail/base` écrit `travail/vers-base.json` :
+  uniquement les documents que tu as changés.
+- Envoie-les avec `ArtifactData` action `batch` (50 écritures au plus par appel), chaque
+  entrée avec `if_version` = la version lue à l'étape 1 pour un document existant.
+  Si un document a changé entre-temps (une réponse, une validation depuis la page) :
+  relis-le, refais ta modification dessus, renvoie. N'écrase jamais un changement humain.
+- Pendant la construction, mets à jour `activite` et `construction.taches` du projet au fil
+  des sous-étapes (`ArtifactData` update), pour que la page montre l'avancement en direct.
 
 ## Outils
 - `python -m agent --help` : toutes les commandes.

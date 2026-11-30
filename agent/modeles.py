@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict
 from enum import IntEnum
-from typing import Optional
+from typing import Any, Optional
 
 
 class Etape(IntEnum):
@@ -91,6 +91,13 @@ class Projet:
     dossier_drive: Optional[str] = None
     sources: list[Source] = field(default_factory=list)
     questions: list[Question] = field(default_factory=list)
+    # Écrits par Claude, affichés tels quels par la page :
+    rapport: Optional[dict[str, Any]] = None       # rapport d'analyse (voir CLAUDE.md, format)
+    construction: Optional[dict[str, Any]] = None  # {"equipements": [{nom, statut}], "taches": [{texte, statut}]}
+    verification: Optional[list[dict[str, Any]]] = None  # [{statut, texte, detail}]
+    maj: Optional[str] = None
+    demo: bool = False
+    demandes: list[dict[str, Any]] = field(default_factory=list)  # « Modifier » depuis la page
 
     # -- questions ---------------------------------------------------------
     def questions_ouvertes(self) -> list[Question]:
@@ -128,8 +135,10 @@ class Projet:
 
     @classmethod
     def depuis_dict(cls, d: dict) -> "Projet":
-        d = dict(d)
+        # La page peut ajouter des champs : on ne garde que ceux que l'agent connaît.
+        garder = lambda typ, x: {k: v for k, v in x.items() if k in typ.__dataclass_fields__}
+        d = garder(cls, d)
         d["etape"] = Etape(d.get("etape", 0))
-        d["sources"] = [Source(**s) for s in d.get("sources", [])]
-        d["questions"] = [Question(**q) for q in d.get("questions", [])]
+        d["sources"] = [Source(**garder(Source, s)) for s in d.get("sources", [])]
+        d["questions"] = [Question(**garder(Question, q)) for q in d.get("questions", [])]
         return cls(**d)
