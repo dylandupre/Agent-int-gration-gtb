@@ -1,0 +1,31 @@
+# Réglages de l'agent. Copier en config/agent.toml pour les modifier.
+# Aucune clé, IP ni mot de passe ici : ils vont dans les secrets de l'environnement Claude Code.
+
+[agent]
+# La personne dont c'est l'agent. Mieux : la mettre dans le secret AGENT_PERSONNE,
+# pour que tout le monde garde le même fichier.
+personne = "demo"
+fichier_etat = "travail/etat.json"
+
+[connecteurs]
+# "demo" : lit les fichiers de demo/. "reel" : vrai service (clés dans les secrets).
+# On les branche un par un.
+bastion = "demo"
+odoo = "demo"
+drive = "demo"        # en "reel", l'agent lit le Drive avec le connecteur Google Drive de Claude
+attribution = "demo"
+designer = "demo"
+
+[validation]
+# Qui peut valider : "responsable" (responsable du projet dans Odoo),
+# "attribue" (personne à qui le projet est attribué), ou "les_deux".
+valideurs = "responsable"
+
+[odoo]
+# Filtre des projets CSM dans l'application Projet d'Odoo (domaine Odoo).
+# À CONFIRMER : comment les projets CSM sont repérés (étiquette, type, équipe…).
+domaine_projets = [["active", "=", true]]
+
+[notifications]
+# Destinataires des mails : nouvelle question, rapport prêt, blocage, vérification terminée.
+mails = []

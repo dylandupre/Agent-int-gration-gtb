@@ -1,0 +1,6 @@
+"""Agent Intégration GTB SCorp-io.
+
+Détecte les nouveaux modules sur le bastion, réunit le projet Odoo, le dossier client
+du Drive et le devis, pose une question au moindre doute, puis intègre le site dans le
+Designer après la validation du responsable du projet. Un humain déploie.
+"""

@@ -1,0 +1,30 @@
+{
+  "_note": "Données de démonstration. Noms de modules inspirés de la maquette, sans IP.",
+  "modules": [
+    {"nom": "appee-lvmh-centaure", "client": "APPEE-LVMH", "version": "1.1.13+b444"},
+    {"nom": "appee-lvmh-eole", "client": "APPEE-LVMH", "version": "1.1.13+b444"},
+    {"nom": "appee-solution-module-1", "client": "APPEE-SOLUTION", "version": "1.1.7-RELEASE"},
+    {"nom": "Batipart - Universaone - Lyon - Module 1", "client": "CARBON", "categorie": "Batipart", "version": "1.1.13+b444"},
+    {"nom": "cowool-chateau-de-montviallargenne-crear", "client": "COWOOL", "version": "1.1.13+b444"},
+    {"nom": "beaumier-val-thorens", "client": "BEAUMIER", "version": "1.1.13+b444"},
+    {"nom": "melun-cinema-module-1", "client": "VILLE DE MELUN", "version": "1.1.13+b444"}
+  ],
+  "connexions": {
+    "cowool-chateau-de-montviallargenne-crear": [
+      {"nom": "hangar-UG56", "statut_ok": true, "nb_variables": 212},
+      {"nom": "ISMA-CTA-SalonDebussy", "statut_ok": true, "nb_variables": 9}
+    ],
+    "beaumier-val-thorens": [
+      {"nom": "CTA-Hall", "statut_ok": true, "nb_variables": 24},
+      {"nom": "Chaufferie", "statut_ok": true, "nb_variables": 31},
+      {"nom": "VC-Chambres", "statut_ok": true, "nb_variables": 492}
+    ],
+    "melun-cinema-module-1": []
+  },
+  "exports": {
+    "cowool-chateau-de-montviallargenne-crear": {
+      "hangar-UG56": "exports/montvillargenne-hangar-UG56.csv",
+      "ISMA-CTA-SalonDebussy": "exports/montvillargenne-ISMA-CTA-SalonDebussy.csv"
+    }
+  }
+}

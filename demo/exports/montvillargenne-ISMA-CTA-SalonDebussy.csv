@@ -1,0 +1,10 @@
+Nom du device;Nom de la variable;Type de la variable;Lecture/Écriture
+AAC20;/BACNET_CommandeExtraction/present-value;Binary;Lecture écriture
+AAC20;/BACNET_CommandeSoufflage/present-value;Binary;Lecture écriture
+AAC20;/BACNET_ConsigneTemperature/present-value;Float;Lecture écriture
+AAC20;/BACNET_DefautAntigel/present-value;Binary;Lecture seule
+AAC20;/BACNET_ModeFroidCTA/present-value;Binary;Lecture écriture
+AAC20;/BACNET_RetourCmdSoufflageOK/present-value;Binary;Lecture seule
+AAC20;/BACNET_TempReprise/present-value;Float;Lecture seule
+AAC20;/BACNET_TempSoufflage/present-value;Float;Lecture seule
+AAC20;/BACNET_VanneFroide/present-value;Float;Lecture seule

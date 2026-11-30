@@ -1,0 +1,9 @@
+[project]
+name = "agent-integration-gtb"
+version = "0.1.0"
+description = "Agent autonome d'intégration GTB SCorp-io"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools]
+packages = ["agent", "agent.connecteurs"]

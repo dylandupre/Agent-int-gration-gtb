@@ -1,0 +1,713 @@
+<title>Agent Intégration GTB</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : en-tête d'état des scans, puis tableau en colonnes par étape ; fiche projet en pleine page.
+   Deux couleurs seulement (Bibliothèque) : --gtb-fond et --gtb-texte, nuancées par opacité. */
+:root{
+  --gtb-fond:#160F23;
+  --gtb-texte:#EEECF1;
+  --t-80:rgba(238,236,241,.80);
+  --t-60:rgba(238,236,241,.60);
+  --t-40:rgba(238,236,241,.40);
+  --t-20:rgba(238,236,241,.20);
+  --t-12:rgba(238,236,241,.12);
+  --t-06:rgba(238,236,241,.06);
+  --t-03:rgba(238,236,241,.03);
+  --f-titre:"Space Grotesk",system-ui,sans-serif;
+  --f-texte:"Roboto Flex",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:10px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--gtb-fond);color:var(--gtb-texte)}
+body{font-family:var(--f-texte);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-titre);font-weight:600;margin:0;text-wrap:balance;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gtb-texte);outline-offset:2px}
+a{color:inherit}
+.mono{font-family:var(--f-mono);font-size:12px}
+.muted{color:var(--t-60)}
+.faint{color:var(--t-40)}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--t-60);font-weight:500}
+
+/* En-tête */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--gtb-fond);border-bottom:1px solid var(--t-12);padding-block:14px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--gtb-fond)}
+.toprow{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:34px;height:34px;border:1.5px solid var(--gtb-texte);border-radius:8px;display:grid;place-items:center}
+.brand h1{font-size:19px}
+.brand small{display:block;font-size:12px;color:var(--t-60);font-family:var(--f-texte);font-weight:400;letter-spacing:0}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs a{text-decoration:none;padding:7px 12px;border-radius:8px;color:var(--t-60);font-weight:500}
+nav.tabs a[aria-current="page"]{background:var(--t-12);color:var(--gtb-texte)}
+nav.tabs a:hover{color:var(--gtb-texte)}
+.demo{border:1px dashed var(--t-40);border-radius:999px;padding:3px 10px;font-size:11px;color:var(--t-60);white-space:nowrap}
+
+/* Bande des scans */
+.scans{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:20px 0 8px}
+.scan{border:1px solid var(--t-12);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.scan b{font-family:var(--f-titre);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.scan .delta{display:inline-block;background:var(--gtb-texte);color:var(--gtb-fond);border-radius:6px;padding:0 6px;font-size:12px;font-weight:600;margin-left:6px;vertical-align:3px}
+.scanbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:6px 0 22px}
+
+/* Boutons */
+.btn{border:1px solid var(--t-40);background:transparent;border-radius:8px;padding:8px 14px;font-weight:500}
+.btn:hover{border-color:var(--gtb-texte)}
+.btn.primary{background:var(--gtb-texte);color:var(--gtb-fond);border-color:var(--gtb-texte);font-weight:600}
+.btn.primary:hover{background:var(--t-80)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn.sm{padding:5px 10px;font-size:13px}
+
+/* Tableau en colonnes */
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}
+@media (max-width:1100px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.board{grid-template-columns:1fr}}
+.col{border:1px solid var(--t-12);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0;background:var(--t-03)}
+.col.alert{border-style:dashed;border-color:var(--t-40)}
+.colhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.colhead h2{font-size:15px}
+.count{font-family:var(--f-titre);font-variant-numeric:tabular-nums;color:var(--t-60)}
+.coldesc{font-size:12px;color:var(--t-60);margin-top:-4px}
+.card{border:1px solid var(--t-20);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;text-align:left;background:var(--gtb-fond);width:100%}
+.card:hover{border-color:var(--gtb-texte)}
+.card h3{font-size:14.5px;line-height:1.3}
+.card .sub{font-size:12px;color:var(--t-60);overflow-wrap:anywhere}
+.checks{display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;border-radius:999px;padding:2px 8px;border:1px solid var(--t-20);white-space:nowrap}
+.chip.ok{border-color:var(--t-40)}
+.chip.miss{border-style:dashed;color:var(--t-60)}
+.chip.need{background:var(--gtb-texte);color:var(--gtb-fond);border-color:var(--gtb-texte);font-weight:600}
+.progress{height:4px;border-radius:4px;background:var(--t-12);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--gtb-texte)}
+.cardfoot{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--t-60)}
+.empty{font-size:12.5px;color:var(--t-40);border:1px dashed var(--t-20);border-radius:var(--r);padding:14px;text-align:center}
+
+/* Fiche projet */
+.back{display:inline-flex;gap:6px;align-items:center;color:var(--t-60);text-decoration:none;margin:20px 0 12px}
+.back:hover{color:var(--gtb-texte)}
+.phead{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.phead h2{font-size:28px}
+.stepper{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:0 0 24px;overflow-x:auto}
+.step{border-top:3px solid var(--t-12);padding-top:8px;font-size:12px;color:var(--t-40);min-width:86px}
+.step.done{border-color:var(--t-60);color:var(--t-60)}
+.step.now{border-color:var(--gtb-texte);color:var(--gtb-texte);font-weight:600}
+.step span{display:block;font-family:var(--f-mono);font-size:11px}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media (max-width:960px){.pgrid{grid-template-columns:1fr}}
+.panel{border:1px solid var(--t-12);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel h3{font-size:16px}
+.side{display:flex;flex-direction:column;gap:16px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 86px)}
+@media (max-width:960px){.side{position:static}}
+.srclist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.srclist li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:9px 0;border-top:1px solid var(--t-06)}
+.srclist li:first-child{border-top:0}
+.ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;margin-top:2px}
+.ic.ok{background:var(--gtb-texte);color:var(--gtb-fond)}
+.ic.miss{border:1.5px dashed var(--t-60);color:var(--t-60)}
+.ic.wait{border:1.5px solid var(--t-40)}
+.srclist b{font-weight:600}
+.srclist small{display:block;color:var(--t-60);font-size:12px;overflow-wrap:anywhere}
+.report{display:flex;flex-direction:column;gap:22px}
+.rsec{display:flex;flex-direction:column;gap:10px}
+.rsec>h4{font-family:var(--f-titre);font-size:17px;margin:0;font-weight:600}
+.lede{max-width:72ch;color:var(--t-80);margin:0}
+.equip{border:1px solid var(--t-20);border-radius:var(--r);overflow:hidden}
+.equip summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between}
+.equip summary::-webkit-details-marker{display:none}
+.equip summary h5{font-family:var(--f-titre);font-size:15.5px;margin:0;font-weight:600}
+.equip summary .tw{font-size:12px;color:var(--t-60)}
+.equip[open] summary{border-bottom:1px solid var(--t-12)}
+.ebody{padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.kv{display:grid;grid-template-columns:160px minmax(0,1fr);gap:4px 14px;font-size:13.5px}
+@media (max-width:560px){.kv{grid-template-columns:1fr}}
+.kv dt{color:var(--t-60)}
+.kv dd{margin:0}
+.tablewrap{overflow-x:auto;border:1px solid var(--t-12);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:640px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--t-06);vertical-align:top}
+th{font-weight:500;color:var(--t-60);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;background:var(--t-03)}
+tr:last-child td{border-bottom:0}
+td.rw{white-space:nowrap}
+.tag{display:inline-block;border:1px solid var(--t-40);border-radius:5px;padding:0 6px;font-size:11.5px;white-space:nowrap}
+.tag.solid{background:var(--gtb-texte);color:var(--gtb-fond);border-color:var(--gtb-texte)}
+.tag.dash{border-style:dashed;color:var(--t-60)}
+ul.why{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--t-80)}
+.note{border-left:2px solid var(--gtb-texte);padding:8px 12px;background:var(--t-06);border-radius:0 8px 8px 0;font-size:13.5px}
+.note.q{border-left-style:dashed}
+.actions{display:flex;flex-direction:column;gap:10px}
+.actions .row{display:flex;gap:8px;flex-wrap:wrap}
+.who{font-size:12.5px;color:var(--t-60)}
+textarea,input[type=text],input[type=email],select{width:100%;background:var(--t-06);border:1px solid var(--t-20);border-radius:8px;color:var(--gtb-texte);padding:9px 10px;font:inherit}
+textarea{min-height:90px;resize:vertical}
+label.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--t-20);border-radius:8px;cursor:pointer}
+label.opt:has(input:checked){border-color:var(--gtb-texte);background:var(--t-06)}
+label.opt input{accent-color:var(--gtb-texte);margin-top:3px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gtb-texte);color:var(--gtb-fond);padding:10px 16px;border-radius:10px;font-weight:600;z-index:20;max-width:calc(100vw - 32px)}
+.vlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.vlist li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;font-size:13.5px}
+
+/* Historique & réglages */
+.timeline{list-style:none;margin:20px 0 0;padding:0;border-left:1px solid var(--t-20)}
+.timeline li{position:relative;padding:0 0 18px 20px}
+.timeline li::before{content:"";position:absolute;left:-5px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--gtb-fond);border:1.5px solid var(--gtb-texte)}
+.timeline li.human::before{background:var(--gtb-texte)}
+.timeline time{font-family:var(--f-mono);font-size:11.5px;color:var(--t-60)}
+.timeline p{margin:2px 0 0;max-width:80ch}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+.filters button{border:1px solid var(--t-20);background:transparent;border-radius:999px;padding:4px 12px;font-size:12.5px}
+.filters button[aria-pressed="true"]{background:var(--gtb-texte);color:var(--gtb-fond);border-color:var(--gtb-texte)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:20px}
+.conn{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--t-06)}
+.conn:first-of-type{border-top:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12.5px;color:var(--t-60)}
+@media (prefers-reduced-motion:no-preference){.card,.btn{transition:border-color .15s,background .15s}}
+
+/* Cartes de même taille */
+.card{height:236px;gap:10px;position:relative}
+.card.paused{opacity:.55}
+.card.paused:hover{opacity:.8}
+.cardtop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;min-width:0}
+.cardtop>div{min-width:0}
+.card h3 a{text-decoration:none}
+.card h3 a::after{content:"";position:absolute;inset:0;border-radius:var(--r)}
+.card h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .checks{flex:none;flex-wrap:wrap;max-height:50px;overflow:hidden}
+.card .progress{margin-top:auto}
+.card .progress,.cardfoot{flex:none}
+.pausebtn{position:relative;z-index:1;flex:none;width:30px;height:30px;border-radius:8px;border:1px solid var(--t-20);background:transparent;display:grid;place-items:center}
+.pausebtn:hover{border-color:var(--gtb-texte)}
+.pausebtn[aria-pressed="true"]{background:var(--gtb-texte);color:var(--gtb-fond);border-color:var(--gtb-texte)}
+.qtab{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--t-20);border-radius:8px;padding:3px 10px;font-size:12px;text-decoration:none;color:var(--t-60);background:var(--t-03);flex:none;white-space:nowrap}
+.qtab.has{color:var(--gtb-texte);border-color:var(--t-40)}
+.qtab:hover{color:var(--gtb-texte);border-color:var(--gtb-texte)}
+.badge{min-width:18px;height:18px;border-radius:9px;background:var(--gtb-texte);color:var(--gtb-fond);font-size:11px;font-weight:700;display:inline-grid;place-items:center;padding:0 5px;font-variant-numeric:tabular-nums}
+.pausedtag{font-size:11px;border:1px dashed var(--t-60);border-radius:5px;padding:0 6px;color:var(--t-80)}
+.cardfoot{align-items:center}
+.cardfoot>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Onglets de la fiche projet */
+.ptabs{display:flex;gap:4px;border-bottom:1px solid var(--t-12);margin-bottom:16px;flex-wrap:wrap}
+.ptabs a{padding:8px 14px;text-decoration:none;color:var(--t-60);border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;gap:6px;align-items:center;font-weight:500}
+.ptabs a[aria-current="true"]{color:var(--gtb-texte);border-color:var(--gtb-texte)}
+
+/* Questions */
+.qlist{display:flex;flex-direction:column;gap:12px}
+.q{border:1px solid var(--t-20);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.q.block{border-color:var(--gtb-texte)}
+.q.done{border-style:dashed;opacity:.75}
+.qhead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.q h4{font-family:var(--f-titre);font-size:15.5px;margin:0;font-weight:600}
+.q .ctx{color:var(--t-80);font-size:13.5px;margin:0;max-width:80ch}
+.q .ans{border-left:2px solid var(--gtb-texte);padding:6px 10px;background:var(--t-06);border-radius:0 8px 8px 0;font-size:13.5px}
+.scope{display:flex;gap:8px;flex-wrap:wrap}
+.scope label{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;border:1px solid var(--t-20);border-radius:999px;padding:4px 10px;cursor:pointer}
+.scope label:has(input:checked){border-color:var(--gtb-texte);background:var(--t-06)}
+.scope input{accent-color:var(--gtb-texte);margin:0}
+.choices{display:flex;flex-direction:column;gap:8px}
+.allok{border:1px dashed var(--t-20);border-radius:var(--r);padding:24px;text-align:center;color:var(--t-60)}
+.learned{border:1px solid var(--t-12);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.learned b{font-weight:600}
+
+/* L'agent travaille : anneau qui tourne + activité en cours */
+.ctrls{display:flex;gap:6px;align-items:center;flex:none;position:relative;z-index:1}
+.spin{width:22px;height:22px;border-radius:50%;border:2px solid var(--t-20);border-top-color:var(--gtb-texte);animation:tourne .9s linear infinite;flex:none}
+@keyframes tourne{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+.activity{font-size:12px;color:var(--t-80);display:flex;gap:6px;align-items:center;min-width:0}
+.activity span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.activity.wait{color:var(--t-60)}
+.dots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:points 1.4s steps(4,end) infinite}
+@keyframes points{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.livebox{display:flex;gap:10px;align-items:center;border:1px solid var(--t-20);border-radius:8px;padding:10px 12px}
+
+.simlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.simlist li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:center;padding:7px 0;color:var(--t-40);border-top:1px solid var(--t-06)}
+.simlist li.done{color:var(--t-80)}
+.simlist li.now{color:var(--gtb-texte);font-weight:600}
+.spin.sm{width:18px;height:18px}
+.eqrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.eq{border:1px dashed var(--t-20);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--t-60)}
+.eq b{color:var(--t-80);font-weight:600}
+.eq.ok{border-style:solid;border-color:var(--t-40)}
+.eq.now{border-style:solid;border-color:var(--gtb-texte);color:var(--gtb-texte)}
+@media (max-width:1100px){.board{grid-template-columns:1fr!important}}
+</style>
+
+<div id="app"></div>
+
+<script>
+/* ===================== Données de démonstration ===================== */
+const STEPS=[
+  ["Détection","Bastion, Odoo"],
+  ["Analyse","Drive, devis, variables"],
+  ["Validation 1","Périmètre et variables"],
+  ["Import","Variables dans le module"],
+  ["Validation 2","Maquettes"],
+  ["Construction","Designer"],
+  ["Vérification","Contrôle global"],
+  ["Déploiement","Par un humain"]
+];
+const COLS=[
+  {id:"analyse",titre:"En cours d'analyse",desc:"L'agent lit le module, Odoo et le dossier client."},
+  {id:"valider",titre:"Analysé, à valider",desc:"Rapport prêt. Le responsable du projet valide."},
+  {id:"integration",titre:"En intégration",desc:"L'agent importe et construit dans le Designer."},
+  {id:"verifier",titre:"À vérifier et déployer",desc:"Vérification globale faite. Un humain déploie."},
+  {id:"bloque",titre:"Bloqué, en attente de réponse",desc:"Une question bloquante attend votre réponse."}
+];
+
+/* Une question : bloquante ou non, propre au site ou générale (réutilisée sur les autres sites une fois répondue). */
+const PROJETS=[
+ {id:"montvillargenne",nom:"Château de Montvillargenne",client:"Cowool · CREAR",module:"cowool-chateau-de-montviallargenne-crear",
+  step:2,progress:30,maj:"il y a 6 min",pause:false,attribue:"Vous",
+  sources:[
+   ["ok","Module bastion","cowool-chateau-de-montviallargenne-crear · en ligne · détecté au scan de 07:00 (+1)"],
+   ["ok","Projet Odoo (CSM)","« Château de Montvillargenne » · étape Intégration"],
+   ["ok","Devis","DEV-2026-0412 · 3 lignes d'équipements lues"],
+   ["ok","Dossier Drive","« Château de Montvillargenne » · 23 fichiers, 9 utiles, 14 écartés"],
+   ["miss","Plans d'étage","Aucun plan dans le dossier. Question posée."],
+   ["ok","Connexions du module","2 connexions actives : hangar-UG56, ISMA-CTA-SalonDebussy"],
+   ["ok","Variables remontées","221 variables (9 + 212)"],
+   ["ok","Projet Designer","« Château de Montvillargenne » créé par l'équipe"]
+  ],
+  questions:[
+   {id:"q1",bloquante:false,portee:"site",titre:"Le compteur d'énergie du devis : on l'intègre ?",
+    ctx:"Le devis (ligne 3) mentionne un compteur d'énergie général, mais aucune variable du module ne lui correspond.",
+    choix:["Je l'ajoute dans une connexion du module, l'agent l'intégrera ensuite","On le retire du périmètre de ce site"]},
+   {id:"q2",bloquante:false,portee:"site",titre:"Pouvez-vous m'envoyer les plans d'étage ?",
+    ctx:"Aucun plan dans le dossier Drive. Sans plan, je ne fais ni les plans SVG ni le synoptique des zones. Le reste de l'intégration peut avancer."},
+   {id:"q3",bloquante:false,portee:"site",titre:"Quelle pièce correspond à chaque zone FilPilote-Château-1 à 21 ?",
+    ctx:"Le devis et la liste d'équipements ne donnent pas la correspondance. En attendant, j'affiche les numéros de zone."},
+   {id:"q4",bloquante:false,portee:"general",titre:"Équipement sans retour de marche : j'affiche « Commandé » au lieu de « En marche » ?",
+    ctx:"L'extraction de la CTA n'a qu'une commande, pas de retour de marche. Si vous répondez pour tous les sites, je ne reposerai plus la question."},
+   {id:"q5",bloquante:false,portee:"general",titre:"Régime chaud / froid : que faire si 7 jours d'historique ne suffisent pas à lire le codage ?",
+    ctx:"Je vérifie ModeFroidCTA sur l'historique avant d'animer. S'il n'a pas changé sur 7 jours, je ne peux pas savoir si 1 veut dire froid ou chaud."}
+  ],
+  auto:["Variables de réglage UG56 écartées (deltaValue, maxInterval…) : réponse donnée sur APPEE Solution le 27/11"]},
+ {id:"beaumier",nom:"Beaumier Val Thorens",client:"Beaumier · hôtel",module:"beaumier-val-thorens",
+  step:5,progress:58,maj:"en direct",pause:false,attribue:"Vous",
+  sources:[
+   ["ok","Module bastion","beaumier-val-thorens · en ligne · 3 connexions"],
+   ["ok","Projet Odoo (CSM)","« Beaumier Val Thorens »"],
+   ["ok","Devis","4 équipements : 2 CTA, chaufferie, ventilo-convecteurs des chambres"],
+   ["ok","Dossier Drive","31 fichiers, 12 utiles : AF, photos des CTA, plans des 5 étages"],
+   ["ok","Validation 1","Périmètre validé le 28/11"],
+   ["ok","Validation 2","Maquettes validées le 29/11"],
+   ["wait","Construction Designer","Chaufferie terminée. En cours : CTA 1. À suivre : CTA 2, ventilo-convecteurs."]
+  ],
+  questions:[
+   {id:"q1",bloquante:false,portee:"site",titre:"84 ventilo-convecteurs au devis, 82 dans le module : où sont les 2 autres ?",
+    ctx:"Les chambres 412 et 415 n'ont aucune variable. Je construis les 82 autres et je laisse ces deux chambres de côté en attendant.",
+    choix:["Ils seront ajoutés au module plus tard","Ces deux chambres ne sont pas équipées"]}
+  ]},
+ {id:"melun",nom:"Cinéma Melun",client:"Ville de Melun",module:"melun-cinema-module-1",
+  step:1,progress:8,maj:"il y a 3 h",pause:false,attribue:"Un collègue",
+  sources:[
+   ["ok","Module bastion","melun-cinema-module-1 · en ligne · détecté hier (+1)"],
+   ["ok","Projet Odoo (CSM)","« Cinéma Melun »"],
+   ["miss","Dossier Drive","Aucun dossier trouvé. Question posée."],
+   ["miss","Projet Designer","Pas de projet « Cinéma Melun ». Question posée."]
+  ],
+  questions:[
+   {id:"q1",bloquante:true,portee:"site",titre:"Où créer l'application ?",
+    ctx:"Il n'y a pas de projet « Cinéma Melun » dans le Designer, mais un projet « Melun » existe. L'équipe crée le projet, je commence quand je le vois.",
+    choix:["Dans le projet existant « Melun »","Nouveau projet « Cinéma Melun », créé par l'équipe"]},
+   {id:"q2",bloquante:true,portee:"site",titre:"Où est le dossier client sur le Drive ?",
+    ctx:"J'ai cherché « Cinéma Melun », « Melun cinéma » et le nom du projet Odoo. Rien trouvé. Ajoutez le dossier ou donnez-moi son nom."}
+  ]}
+];
+
+const HISTO=[
+ {t:"30/11 08:12",p:"beaumier",h:false,txt:"Chaufferie terminée : modèle objet, 3 instances, représentation, synoptique, 2 courbes, tableau de bord."},
+ {t:"30/11 07:42",p:"montvillargenne",h:false,txt:"Rapport d'analyse prêt. 5 questions posées. Mail envoyé au responsable du projet."},
+ {t:"30/11 07:40",p:"montvillargenne",h:false,txt:"Réponse déjà connue réutilisée : variables de réglage UG56 écartées."},
+ {t:"30/11 07:00",p:"montvillargenne",h:false,txt:"Scan du bastion : 277 modules (+1). Nouveau : cowool-chateau-de-montviallargenne-crear."},
+ {t:"29/11 16:40",p:"beaumier",h:true,txt:"Validation 2 (maquettes) donnée par le responsable du projet."},
+ {t:"29/11 16:02",p:"melun",h:false,txt:"2 questions bloquantes posées : dossier Drive introuvable, emplacement de l'application. Mail envoyé."},
+ {t:"28/11 10:15",p:"beaumier",h:true,txt:"Validation 1 (périmètre et variables) donnée."}
+];
+
+/* Rapport détaillé : Château de Montvillargenne */
+const RAPPORT={
+ resume:"Je propose d'intégrer 2 équipements dans le projet Designer « Château de Montvillargenne » : la CTA du Salon Debussy (automate ISMA, BACnet) et les radiateurs en fil pilote du hangar (passerelle UG56). Je garde 9 + 43 variables sur les 221 qui remontent. Un équipement du devis n'a aucune variable : je vous pose la question avant de décider.",
+ equipements:[
+  {nom:"CTA Salon Debussy",src:"Connexion ISMA-CTA-SalonDebussy · automate ISMA AAC20 · BACnet",garde:"9 / 9 variables",
+   mo:"CTA - Salon (nouveau modèle d'objet)",
+   pourquoi:"Le devis (ligne 1) mentionne « CTA salle de réception », les 4 photos du dossier montrent une CTA simple flux avec batterie froide, et les 9 variables de la connexion correspondent à ce schéma.",
+   vars:[
+    ["CommandeSoufflage","Binary","L/E","Commande ventilateur soufflage","Commande Marche / Arrêt"],
+    ["RetourCmdSoufflageOK","Binary","L","Retour de marche soufflage","État affiché sur le symbole"],
+    ["CommandeExtraction","Binary","L/E","Commande ventilateur extraction","Commande Marche / Arrêt"],
+    ["ConsigneTemperature","Float","L/E","Consigne de soufflage (°C)","Consigne réglable"],
+    ["TempSoufflage","Float","L","Température soufflage (°C)","Affichage et courbe 7 jours"],
+    ["TempReprise","Float","L","Température reprise (°C)","Affichage et courbe 7 jours"],
+    ["VanneFroide","Float","L","Ouverture vanne froide (%)","Jauge et courbe"],
+    ["ModeFroidCTA","Binary","L/E","Régime chaud / froid","Codage à vérifier sur 7 jours"],
+    ["DefautAntigel","Binary","L","Défaut antigel","Alarme, bandeau d'état"]
+   ],
+   contenus:["Représentation « Détail CTA » (Bibliothèque, planche 4)","Symbole de plan à poser à 0,75","Synoptique de la CTA avec bandeau d'état","Courbe 7 jours : soufflage, reprise, consigne, vanne froide","Commandes : marche soufflage, marche extraction, consigne, régime"],
+   decisions:[
+    "Il n'y a pas de retour de marche pour l'extraction. J'affiche son état à partir de la commande et je l'écris « commande » sur le symbole, pas « en marche ».",
+    "Avant d'animer le régime, je lis 7 jours d'historique de ModeFroidCTA pour savoir si 1 veut dire froid ou chaud. Je ne le devine pas."
+   ]},
+  {nom:"Radiateurs fil pilote",src:"Connexion hangar-UG56 · passerelle Milesight UG56",garde:"43 / 212 variables",
+   mo:"Fil pilote - Zone (nouveau modèle d'objet)",
+   pourquoi:"Le devis (ligne 2) mentionne le pilotage des radiateurs par fil pilote. La passerelle remonte des points FilPilote-Château-1 à FilPilote-Château-21, avec 9 champs chacun, plus le module de supervision.",
+   vars:[
+    ["FilPilote-Château-N.presentValue","ULong","L","Ordre fil pilote en cours","Gardée : état de la zone"],
+    ["FilPilote-Château-N.status","Float","L","Statut de communication","Gardée : perte de communication"],
+    ["ScorpioConnectModule","—","L","Santé du module","Gardée : 1 variable de supervision"],
+    ["deltaValue, maxInterval, minInterval","Float","L","Réglages de remontée","Écartées : pas utiles en exploitation"],
+    ["reportableChange, resolution, tagValue, type","Float","L","Paramètres techniques","Écartées : pas utiles en exploitation"]
+   ],
+   contenus:["Représentation « Zone fil pilote » (ligne de liste et symbole de plan)","Liste des 21 zones avec état et communication","Pas de synoptique tant que les plans manquent"],
+   decisions:[
+    "Je garde 2 variables par zone (21 × 2) et la santé du module, soit 43 variables.",
+    "Je n'ai pas la correspondance entre FilPilote-Château-1…21 et les pièces. J'utilise les numéros comme noms affichés en attendant."
+   ]}
+ ],
+ manque:[
+  ["Compteur d'énergie général","Devis ligne 3. Aucune variable dans le module. À ajouter dans une connexion du module, ou à retirer du périmètre."]
+ ],
+ import:"import-montvillargenne.csv · 43 variables UG56 au format du modèle du module, séparateur « ; ». Les 9 variables BACnet sont déjà dans l'acquisition."
+};
+
+
+/* ===================== État et outils ===================== */
+const state={projets:PROJETS,histo:HISTO,filtre:"tous",editing:false,vue:"equipe"};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const P=id=>state.projets.find(p=>p.id===id);
+const openQ=p=>(p.questions||[]).filter(q=>!q.reponse);
+const blockQ=p=>openQ(p).filter(q=>q.bloquante);
+function colOf(p){
+  if(blockQ(p).length)return"bloque";
+  if(p.step<=1)return"analyse";
+  if(p.step===2||p.step===4)return"valider";
+  if(p.step===3||p.step===5)return"integration";
+  return"verifier";
+}
+function learned(){
+  const out=[];
+  state.projets.forEach(p=>(p.questions||[]).forEach(q=>{if(q.reponse&&q.portee==="general")out.push({q,p})}));
+  return out;
+}
+function now(){const d=new Date();const z=n=>String(n).padStart(2,"0");return `${z(d.getDate())}/${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}`}
+function log(pid,txt,h=true){state.histo.unshift({t:now(),p:pid,h,txt})}
+let toastT;
+function toast(msg){let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
+const ICON={ok:"✓",miss:"!",wait:""};
+const ACTIVITES={
+ universaone:["Lecture du dossier Drive : 15 fichiers sur 38","Lecture du devis : recherche des équipements","Export des variables du module 2","Comparaison des variables avec le devis"],
+ appee:["Construction de la PAC : représentation « Détail »","Lecture de 7 jours d'historique pour le codage des états","Création de la courbe 7 jours de la PAC","Pose des symboles sur le plan RDC"],
+ montvillargenne:["Import des 43 variables dans hangar-UG56","Contrôle de l'import : variables créées","Création du modèle d'objet « CTA - Salon »"]
+};
+let tick=0;
+/* Simulation : ce que fait l'agent dans le Designer, étape par étape */
+const SIMU={
+ equipements:[["Chaufferie","Terminée"],["CTA 1 · Hall","En cours"],["CTA 2 · Spa","À suivre"],["Ventilo-convecteurs · 82 chambres","À suivre"]],
+ taches:[
+  "Variables de la CTA 1 importées dans le module (24)",
+  "Modèle objet « CTA double flux » créé",
+  "Attributs de transformation créés (6)",
+  "Instanciation : CTA 1 liée à ses 24 variables",
+  "Représentation « Détail CTA » (Bibliothèque, planche 4)",
+  "Synoptique de la CTA avec bandeau d'état",
+  "Courbe 7 jours : soufflage, reprise, consigne",
+  "Commandes : marche, consigne, régime",
+  "Création du tableau de bord « Détail CTA 1 »",
+  "Contrôle : pages ouvertes, variables liées"
+ ]};
+let simTick=0;
+const simCourante=()=>simTick%(SIMU.taches.length+3);
+function simPanel(){
+  const c=simCourante(),n=SIMU.taches.length,fini=c>=n;
+  return `<div class="rsec"><span class="eyebrow">Intégration en direct</span><h3 style="font-size:20px">CTA 1 · Hall ${fini?"intégrée":"en cours d'intégration"}</h3>
+   <div class="progress"><i style="width:${Math.round(Math.min(c,n)/n*100)}%"></i></div></div>
+   <ul class="simlist">${SIMU.taches.map((t,i)=>`<li class="${i<c?"done":i===c?"now":""}">${i<c?'<span class="ic ok">✓</span>':i===c?'<span class="spin sm" role="img" aria-label="en cours"></span>':'<span class="ic wait"></span>'}<span>${esc(t)}${i===c?'<span class="dots"></span>':""}</span></li>`).join("")}</ul>
+   <div class="rsec"><span class="eyebrow">Équipements du projet</span>
+   <div class="eqrow">${SIMU.equipements.map(([e,st],i)=>{const s2=i===1&&fini?"Terminée":st;return `<div class="eq ${s2==="Terminée"?"ok":s2==="En cours"?"now":""}"><b>${esc(e)}</b><span>${s2}</span></div>`}).join("")}</div></div>`;
+}
+function etat(p){
+  if(p.pause)return{type:"pause"};
+  if(blockQ(p).length)return{type:"wait",txt:"En attente de vos réponses"};
+  if(p.step===2||p.step===4)return{type:"wait",txt:"En attente de votre validation"};
+  if(p.step>=6)return{type:"wait",txt:"En attente du déploiement par un humain"};
+  if(p.id==="beaumier"){const c=simCourante();return{type:"work",txt:c<SIMU.taches.length?`CTA 1 : ${SIMU.taches[c].charAt(0).toLowerCase()+SIMU.taches[c].slice(1)}`:"CTA 1 intégrée. Passage à la CTA 2"}}
+  const a=ACTIVITES[p.id]||["Analyse en cours"];
+  return{type:"work",txt:a[tick%a.length]};
+}
+const PAUSE_SVG=`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg>`;
+const PLAY_SVG=`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.4 6z" fill="currentColor"/></svg>`;
+
+/* ===================== Vues ===================== */
+function header(view){
+  const nq=state.projets.reduce((n,p)=>n+openQ(p).length,0);
+  const tab=(h,l)=>`<a href="#${h}" ${view===h?'aria-current="page"':""}>${l}</a>`;
+  return `<header class="top"><div class="wrap toprow">
+    <div class="brand"><div class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 14c3 0 3-10 6-10s3 10 6 10" stroke="#EEECF1" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+      <div><h1>Agent Intégration GTB<small>SCorp-io · bastion, Odoo, Drive et Designer</small></h1></div></div>
+    <nav class="tabs" aria-label="Sections">${tab("projets","Projets")}${tab("questions",`Questions ${nq?`<span class="badge">${nq}</span>`:""}`)}${tab("historique","Historique")}${tab("reglages","Réglages")}</nav>
+    <span class="demo">Maquette · données de démonstration</span>
+  </div></header>`;
+}
+
+function card(p){
+  const chips=p.sources.slice(0,3).map(s=>`<span class="chip ${s[0]==="ok"?"ok":s[0]==="miss"?"miss":""}">${s[0]==="ok"?"✓":s[0]==="miss"?"!":"…"} ${esc(s[1])}</span>`).join("");
+  const nq=openQ(p).length;
+  const action=p.step===2?"Validation 1 à donner":p.step===4?"Validation 2 à donner":p.step>=6?"Déploiement à faire":"";
+  return `<div class="card ${p.pause?"paused":""}">
+    <div class="cardtop"><div><h3><a href="#p-${p.id}">${esc(p.nom)}</a></h3><div class="sub">Attribué à ${esc(p.attribue||"—")} · <span class="mono">${esc(p.module)}</span></div></div>
+      <div class="ctrls">${etat(p).type==="work"?`<span class="spin" role="img" aria-label="L'agent travaille"></span>`:""}<button class="pausebtn" data-pause="${p.id}" aria-pressed="${p.pause}" title="${p.pause?"Reprendre":"Mettre en pause"}" aria-label="${p.pause?"Reprendre":"Mettre en pause"} ${esc(p.nom)}">${p.pause?PLAY_SVG:PAUSE_SVG}</button></div></div>
+    ${(()=>{const e=etat(p);return e.type==="pause"?"":`<div class="activity ${e.type}" data-act="${p.id}"><span class="${e.type==="work"?"dots":""}">${esc(e.txt)}</span></div>`})()}
+    <div class="checks">${p.pause?`<span class="pausedtag">En pause : l'agent ne travaille pas sur ce projet</span>`:(action?`<span class="chip need">${action}</span>`:"")+chips}</div>
+    <div class="progress" aria-label="Avancement ${p.progress} %"><i style="width:${p.progress}%"></i></div>
+    <div class="cardfoot"><span title="${STEPS[p.step][0]}">Étape ${p.step+1}/8</span>
+      <a class="qtab ${nq?"has":""}" href="#q-${p.id}">${nq?`Questions <span class="badge">${nq}</span>`:"Pas de questions"}</a></div>
+  </div>`;
+}
+
+function viewProjets(){
+  const byCol={};COLS.forEach(c=>byCol[c.id]=[]);
+  const vus=state.projets.filter(p=>state.vue==="equipe"||p.attribue==="Vous");
+  vus.forEach(p=>byCol[colOf(p)].push(p));
+  const cols=COLS.filter(c=>byCol[c.id].length);
+  const actifs=state.projets.filter(p=>!p.pause).length;
+  const nq=state.projets.reduce((n,p)=>n+openQ(p).length,0);
+  return `<main class="wrap">
+   <div class="scans">
+    <div class="scan"><span class="eyebrow">Bastion</span><span><b>278</b><span class="delta">+1</span></span><span class="muted">modules · scan de 08:00</span></div>
+    <div class="scan"><span class="eyebrow">Odoo · Projet</span><b>${state.projets.length}</b><span class="muted">projets CSM en intégration</span></div>
+    <div class="scan"><span class="eyebrow">Agent</span><b>${actifs} / ${state.projets.length}</b><span class="muted">projets actifs · ${state.projets.length-actifs} en pause</span></div>
+    <div class="scan"><span class="eyebrow">Questions</span><b>${nq}</b><span class="muted">en attente de réponse</span></div>
+   </div>
+   <div class="scanbar"><span class="muted">Prochain scan automatique à 09:00 · toutes les heures de 7 h à 19 h. Le bouton pause d'une carte arrête l'agent sur ce projet.</span>
+     <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><div class="filters" style="margin:0" role="group" aria-label="Projets affichés"><button data-vue="moi" aria-pressed="${state.vue!=="equipe"}">Mes projets (${state.projets.filter(p=>p.attribue==="Vous").length})</button><button data-vue="equipe" aria-pressed="${state.vue==="equipe"}">Toute l'équipe (${state.projets.length})</button></div>
+     <button class="btn sm" id="scanNow">Scanner maintenant</button></div></div>
+   <div class="board" style="grid-template-columns:repeat(${cols.length||1},minmax(0,1fr))">
+    ${cols.map(c=>`<section class="col ${c.id==="bloque"?"alert":""}" aria-labelledby="h-${c.id}">
+      <div class="colhead"><h2 id="h-${c.id}">${c.titre}</h2><span class="count">${byCol[c.id].length}</span></div>
+      <div class="coldesc">${c.desc}</div>
+      ${byCol[c.id].map(card).join("")}
+    </section>`).join("")}
+   </div></main>`;
+}
+
+function stepper(p){
+  return `<div class="stepper" role="list">${STEPS.map((s,i)=>`<div role="listitem" class="step ${i<p.step?"done":i===p.step?"now":""}"><span>${String(i+1).padStart(2,"0")}</span>${s[0]}<br><span style="font-family:var(--f-texte)">${s[1]}</span></div>`).join("")}</div>`;
+}
+function sourcesPanel(p){
+  return `<div class="panel"><h3>Ce que l'agent a trouvé</h3><ul class="srclist">${p.sources.map(s=>`<li><span class="ic ${s[0]}" aria-label="${s[0]==="ok"?"trouvé":s[0]==="miss"?"manquant":"en cours"}">${ICON[s[0]]}</span><div><b>${esc(s[1])}</b><small>${esc(s[2])}</small></div></li>`).join("")}</ul></div>`;
+}
+function actionsPanel(p){
+  let label=null,next=null;
+  if(p.step===2){label="Valider le périmètre et lancer l'import";next=3}
+  else if(p.step===4){label="Valider les maquettes et construire";next=5}
+  else if(p.step>=6){label="Marquer comme déployé";next=8}
+  const nb=blockQ(p).length;
+  const edit=state.editing?`<div class="field"><label for="modif">Ce que l'agent doit changer dans le rapport</label>
+      <textarea id="modif" placeholder="Ex. : ne pas intégrer le compteur d'énergie, la zone 4 est la salle Debussy…"></textarea>
+      <div class="row"><button class="btn primary sm" id="sendModif">Envoyer à l'agent</button><button class="btn sm" id="cancelModif">Annuler</button></div></div>`:"";
+  const pause=`<button class="btn sm" id="pauseOne">${p.pause?"Reprendre ce projet":"Mettre en pause"}</button>`;
+  return `<div class="panel actions"><h3>${label?"Votre décision":"Avancement"}</h3>
+    ${(()=>{const e=etat(p);return e.type==="work"?`<div class="livebox">${'<span class="spin" role="img" aria-label="L\'agent travaille"></span>'}<div class="activity" data-act="${p.id}"><span class="dots">${esc(e.txt)}</span></div></div>`:""})()}
+    ${p.pause?`<p class="note" style="margin:0">Projet en pause : l'agent ne travaille pas dessus.</p>`:""}
+    ${label?`<p class="who" style="margin:0">Réservé au responsable du projet (Odoo). Dans cette démo, c'est vous.</p>
+      ${nb?`<p class="note q" style="margin:0">${nb} question${nb>1?"s":""} bloquante${nb>1?"s":""} à répondre avant de valider. <a href="#q-${p.id}">Voir</a></p>`:""}
+      <div class="row"><button class="btn primary" id="valider" data-next="${next}" ${nb||p.pause?"disabled":""}>${label}</button>${p.step<6?`<button class="btn" id="modifier">Modifier</button>`:""}</div>${edit}`
+     :`<p class="muted" style="margin:0">${nb?"L'agent attend vos réponses.":"L'agent travaille. Vous recevrez un mail à la prochaine validation."}</p>
+       <div class="progress"><i style="width:${p.progress}%"></i></div><span class="muted">${p.progress} %</span>`}
+    <div class="row">${pause}</div>
+  </div>`;
+}
+
+function reportMontvillargenne(){
+  const R=RAPPORT;
+  return `<div class="report">
+   <div class="rsec"><span class="eyebrow">Rapport d'analyse · 30/11 07:42</span><h3 style="font-size:20px">Ce que je vais faire, et pourquoi</h3><p class="lede">${esc(R.resume)}</p></div>
+   <div class="rsec"><h4>Équipements à intégrer</h4>
+   ${R.equipements.map((e,i)=>`<details class="equip" ${i===0?"open":""}><summary><h5>${esc(e.nom)}</h5><span class="tw">${esc(e.garde)} · ${esc(e.src)}</span></summary>
+     <div class="ebody">
+      <dl class="kv"><dt>Modèle d'objet</dt><dd>${esc(e.mo)}</dd><dt>Pourquoi cet équipement</dt><dd>${esc(e.pourquoi)}</dd></dl>
+      <div class="tablewrap"><table><thead><tr><th>Variable</th><th>Type</th><th>Accès</th><th>Rôle dans le modèle</th><th>Utilisation</th></tr></thead>
+       <tbody>${e.vars.map(v=>`<tr><td class="mono">${esc(v[0])}</td><td>${esc(v[1])}</td><td class="rw"><span class="tag ${v[2]==="L/E"?"solid":""}">${v[2]==="L/E"?"Lecture écriture":"Lecture seule"}</span></td><td>${esc(v[3])}</td><td>${v[4].startsWith("Écartée")?`<span class="tag dash">Écartée</span> ${esc(v[4].replace(/^Écartées? : /,""))}`:esc(v[4])}</td></tr>`).join("")}</tbody></table></div>
+      <div><span class="eyebrow">Contenus que je vais créer</span><ul class="why" style="margin-top:6px">${e.contenus.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>
+      <div><span class="eyebrow">Mes choix</span><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${e.decisions.map(d=>`<div class="note">${esc(d)}</div>`).join("")}</div></div>
+     </div></details>`).join("")}
+   </div>
+   <div class="rsec"><h4>Dans le devis, mais sans variable</h4>${R.manque.map(m=>`<div class="note q"><b>${esc(m[0])}</b><br>${esc(m[1])} <a href="#q-montvillargenne">Question posée</a></div>`).join("")}</div>
+   <div class="rsec"><h4>Fichier d'import préparé</h4><p class="lede mono" style="font-size:12.5px">${esc(R.import)}</p></div>
+  </div>`;
+}
+function reportGeneric(p){
+  if(p.verif){
+    return `<div class="report"><div class="rsec"><span class="eyebrow">Vérification globale · 29/11 17:10</span><h3 style="font-size:20px">Résultat du contrôle</h3>
+     <p class="lede">Tout est construit dans la version en développement. Je ne déploie pas : un humain relit ces points, déploie, puis contrôle en Exploitation.</p></div>
+     <ul class="vlist">${p.verif.map(v=>`<li><span class="ic ${v[0]}">${ICON[v[0]]}</span><span>${esc(v[1])}</span><span class="muted mono">${esc(v[2])}</span></li>`).join("")}</ul></div>`;
+  }
+  if(p.id==="beaumier")return `<div class="report" id="sim">${simPanel()}</div>`;
+  return `<div class="report"><div class="rsec"><span class="eyebrow">Rapport</span><h3 style="font-size:20px">${p.step<=1?"Analyse en cours":"Construction en cours"}</h3>
+   <p class="lede">${p.step<=1?"Le rapport s'affichera ici quand l'analyse sera terminée. Vous recevrez un mail.":"L'agent construit dans la version en développement, selon les deux validations données."}</p></div></div>`;
+}
+function journal(p){
+  return `<ul class="timeline" style="margin-top:4px">${state.histo.filter(h=>h.p===p.id).map(h=>`<li class="${h.h?"human":""}"><time>${h.t}</time><p>${esc(h.txt)}</p></li>`).join("")||"<li><p class='muted'>Rien pour l'instant.</p></li>"}</ul>`;
+}
+
+function qItem(p,q,showProject){
+  const head=`<div class="qhead"><h4>${esc(q.titre)}</h4><span class="checks">
+     ${q.reponse?`<span class="tag dash">Répondu le ${esc(q.date||"")}</span>`:q.bloquante?`<span class="tag solid">Bloquante</span>`:`<span class="tag">Non bloquante</span>`}
+     <span class="tag ${q.portee==="general"?"":"dash"}">${q.portee==="general"?"Tous les sites":"Ce site"}</span></span></div>
+   ${showProject?`<a href="#q-${p.id}" class="muted" style="font-size:12.5px">${esc(p.nom)}</a>`:""}
+   <p class="ctx">${esc(q.ctx)}</p>`;
+  if(q.reponse)return `<div class="q done">${head}<div class="ans">${esc(q.reponse)}</div></div>`;
+  const key=`${p.id}-${q.id}`;
+  const input=q.choix
+    ?`<div class="choices">${q.choix.map((c,i)=>`<label class="opt"><input type="radio" name="c-${key}" value="${esc(c)}"><span>${esc(c)}</span></label>`).join("")}</div>
+      <div class="field"><label for="t-${key}">Précision (facultatif)</label><input type="text" id="t-${key}"></div>`
+    :`<div class="field"><label for="t-${key}">Votre réponse</label><textarea id="t-${key}" style="min-height:64px"></textarea></div>`;
+  return `<div class="q ${q.bloquante?"block":""}">${head}${input}
+    <div class="scope" role="radiogroup" aria-label="Portée de la réponse">
+      <label><input type="radio" name="s-${key}" value="site" ${q.portee==="site"?"checked":""}> Seulement pour ce site</label>
+      <label><input type="radio" name="s-${key}" value="general" ${q.portee==="general"?"checked":""}> Pour tous les sites, ne plus la poser</label></div>
+    <div><button class="btn primary sm" data-answer="${p.id}|${q.id}">Répondre</button></div></div>`;
+}
+function questionsTab(p){
+  const open=openQ(p),done=(p.questions||[]).filter(q=>q.reponse);
+  return `<div class="qlist">
+    ${open.length?open.sort((a,b)=>b.bloquante-a.bloquante).map(q=>qItem(p,q)).join(""):`<div class="allok">Pas de questions. Tout se passe bien sur ce projet.</div>`}
+    ${(p.auto||[]).length?`<div class="rsec" style="margin-top:8px"><span class="eyebrow">Déjà répondu ailleurs, appliqué ici sans reposer la question</span>${p.auto.map(a=>`<div class="note">${esc(a)}</div>`).join("")}</div>`:""}
+    ${done.length?`<div class="rsec" style="margin-top:8px"><span class="eyebrow">Questions répondues</span>${done.map(q=>qItem(p,q)).join("")}</div>`:""}
+  </div>`;
+}
+
+function viewProjet(id,tab){
+  const p=P(id);if(!p)return viewProjets();
+  const nq=openQ(p).length;
+  const t=(k,l,h)=>`<a href="#${h}" aria-current="${tab===k}">${l}</a>`;
+  let body=tab==="questions"?questionsTab(p):tab==="journal"?journal(p):(p.id==="montvillargenne"&&p.step<=2?reportMontvillargenne():reportGeneric(p));
+  return `<main class="wrap">
+   <a class="back" href="#projets">← Tous les projets</a>
+   <div class="phead"><div><span class="eyebrow">${esc(p.client)} · <span class="mono" style="text-transform:none;letter-spacing:0">${esc(p.module)}</span></span><h2>${esc(p.nom)} ${p.pause?`<span class="pausedtag" style="font-size:13px;vertical-align:middle">En pause</span>`:""}</h2></div>
+     <a class="btn sm" href="https://claude.ai/artifact/BXgYKigbX99JbCSCMzv5xU" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir dans l'Atelier Intégration ↗</a></div>
+   ${stepper(p)}
+   <div class="pgrid">
+     <div class="panel"><nav class="ptabs" aria-label="Fiche projet">${t("rapport","Rapport",`p-${p.id}`)}${t("questions",`Questions ${nq?`<span class="badge">${nq}</span>`:""}`,`q-${p.id}`)}${t("journal","Journal",`j-${p.id}`)}</nav>${body}</div>
+     <aside class="side">${actionsPanel(p)}${sourcesPanel(p)}</aside>
+   </div></main>`;
+}
+
+function viewQuestions(){
+  const items=[];state.projets.forEach(p=>openQ(p).forEach(q=>items.push([p,q])));
+  items.sort((a,b)=>b[1].bloquante-a[1].bloquante);
+  return `<main class="wrap"><div style="margin:24px 0 18px"><span class="eyebrow">Toutes les questions</span><h2 style="font-size:26px;margin-top:4px">Questions en attente</h2>
+   <p class="muted" style="max-width:72ch">Au moindre doute, l'agent pose une question au lieu de deviner. Une réponse « pour tous les sites » est apprise : la même question ne sera plus posée sur un autre site.</p></div>
+   <div class="qlist">${items.length?items.map(([p,q])=>qItem(p,q,true)).join(""):`<div class="allok">Pas de questions en attente.</div>`}</div></main>`;
+}
+function viewReponses(){
+  const L=learned();
+  return `<main class="wrap"><div style="margin:24px 0 18px"><span class="eyebrow">Ce que l'agent a appris</span><h2 style="font-size:26px;margin-top:4px">Réponses apprises</h2>
+   <p class="muted" style="max-width:72ch">Les réponses données « pour tous les sites ». L'agent les applique seul sur les nouveaux projets. Plus cette liste grandit, moins il pose de questions.</p></div>
+   <div class="qlist">${L.length?L.map(({q,p})=>`<div class="learned"><b>${esc(q.titre)}</b><span>${esc(q.reponse)}</span><small class="muted">Répondu sur ${esc(p.nom)} le ${esc(q.date||"")}</small></div>`).join(""):`<div class="allok">Aucune réponse apprise pour l'instant.</div>`}</div></main>`;
+}
+
+function viewHisto(){
+  const f=state.filtre;
+  const items=state.histo.filter(h=>f==="tous"||(f==="humain"?h.h:!h.h));
+  const b=(v,l)=>`<button data-f="${v}" aria-pressed="${f===v}">${l}</button>`;
+  return `<main class="wrap"><div style="margin-top:24px"><span class="eyebrow">Traçabilité</span><h2 style="font-size:26px;margin-top:4px">Historique</h2>
+   <p class="muted" style="max-width:70ch">Chaque action de l'agent et chaque décision humaine, avec la date. Un point plein est une décision humaine.</p></div>
+   <div class="filters">${b("tous","Tout")}${b("agent","Agent")}${b("humain","Décisions humaines")}</div>
+   <ul class="timeline">${items.map(h=>`<li class="${h.h?"human":""}"><time>${h.t}</time> · <a href="#p-${h.p}" class="muted">${esc(P(h.p)?.nom||h.p)}</a><p>${esc(h.txt)}</p></li>`).join("")}</ul></main>`;
+}
+
+function viewReglages(){
+  const c=(n,s,d)=>`<div class="conn"><div><b>${n}</b><br><small class="muted">${d}</small></div><span class="tag ${s==="ok"?"solid":"dash"}">${s==="ok"?"Connecté":"À connecter"}</span></div>`;
+  return `<main class="wrap"><div style="margin-top:24px"><span class="eyebrow">Configuration</span><h2 style="font-size:26px;margin-top:4px">Réglages</h2>
+   <p class="muted" style="max-width:70ch">Les clés restent dans les secrets de l'environnement cloud, jamais dans cette page ni dans le code. Aucune IP ni mot de passe affiché.</p></div>
+   <div class="sgrid">
+    <div class="panel"><h3>Connexions</h3>
+      ${c("Bastion","no","Liste des modules, connexions, acquisition, export et import des variables")}
+      ${c("Odoo","no","Application Projet : projets CSM, devis, responsable du projet")}
+      ${c("Google Drive","ok","Dossiers clients : devis, photos, listes d'équipements, plans")}
+      ${c("Designer SCorp-io","no","Modèles d'objets, contenus, synoptiques. Accès par clé API à définir")}
+      ${c("Atelier Intégration GTB","no","Fiche client et classeur d'intégration. Droits de modification à obtenir")}
+    </div>
+    <div class="panel"><h3>Scan automatique</h3>
+      <div class="field"><label for="freq">Fréquence</label><select id="freq"><option>Toutes les heures, de 7 h à 19 h</option><option>Deux fois par jour, 7 h et 13 h</option><option>Une fois par jour, 7 h</option></select></div>
+      <div class="field"><label for="regle">Règle de détection</label><input id="regle" type="text" value="Nombre de modules sur le bastion : +1 depuis le dernier scan"></div>
+      <div class="field"><label for="lien">Lien entre les sources</label><input id="lien" type="text" value="Même nom : module bastion = projet Odoo = dossier Drive = projet Designer"></div>
+    </div>
+    <div class="panel"><h3>Notifications par mail</h3>
+      <div class="field"><label for="mail">Destinataires</label><input id="mail" type="email" placeholder="adresse@scorp-io.com"></div>
+      <ul class="why"><li>Nouveau module détecté</li><li>Nouvelle question, surtout si elle est bloquante</li><li>Rapport prêt, validation attendue</li><li>Vérification globale terminée, déploiement à faire</li></ul>
+    </div>
+    <div class="panel"><h3>Règles de l'agent</h3>
+      <ul class="why">
+       <li>Au moindre doute, il pose une question. Il ne fait rien au hasard.</li>
+       <li>Une question déjà répondue « pour tous les sites » n'est plus posée.</li>
+       <li>Il ne travaille pas sur un projet en pause.</li>
+       <li>Il ne crée pas de projet dans le Designer : il attend que l'équipe le crée.</li>
+       <li>Il ne commence l'intégration qu'après la validation du responsable du projet.</li>
+       <li>Il ne déploie jamais : un humain déploie après la vérification.</li>
+       <li>Il applique la Bibliothèque des synoptiques et les skills SCorp-io.</li>
+      </ul>
+    </div>
+   </div></main>`;
+}
+
+/* ===================== Routage et événements ===================== */
+function route(){
+  const h=(location.hash||"#projets").slice(1);
+  let view="projets",html;
+  const m=h.match(/^([pqj])-(.+)$/);
+  if(m){html=viewProjet(m[2],{p:"rapport",q:"questions",j:"journal"}[m[1]])}
+  else if(h==="questions"){view="questions";html=viewQuestions()}
+  else if(h==="historique"){view="historique";html=viewHisto()}
+  else if(h==="reglages"){view="reglages";html=viewReglages()}
+  else html=viewProjets();
+  document.getElementById("app").innerHTML=header(view)+html;
+  bind(m?m[2]:null);
+}
+function togglePause(p){p.pause=!p.pause;log(p.id,p.pause?"Projet mis en pause.":"Projet repris.",true);toast(p.pause?`${p.nom} : en pause`:`${p.nom} : repris`)}
+function bind(pid){
+  const $=s=>document.querySelector(s);
+  $("#scanNow")?.addEventListener("click",()=>{log("montvillargenne","Scan manuel du bastion : 278 modules, aucun nouveau.",false);toast("Scan terminé : aucun nouveau module")});
+  document.querySelectorAll("[data-vue]").forEach(b=>b.addEventListener("click",()=>{state.vue=b.dataset.vue;route()}));
+  document.querySelectorAll(".filters button[data-f]").forEach(b=>b.addEventListener("click",()=>{state.filtre=b.dataset.f;route()}));
+  document.querySelectorAll("[data-pause]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();togglePause(P(b.dataset.pause));route()}));
+  document.querySelectorAll("[data-answer]").forEach(b=>b.addEventListener("click",()=>{
+    const [pId,qId]=b.dataset.answer.split("|");const p=P(pId);const q=p.questions.find(x=>x.id===qId);const key=`${pId}-${qId}`;
+    const c=document.querySelector(`input[name="c-${key}"]:checked`)?.value;const t=document.getElementById(`t-${key}`)?.value.trim();
+    if(!c&&!t){toast("Choisissez une option ou écrivez une réponse");return}
+    q.reponse=[c,t].filter(Boolean).join(". ");q.date=now().slice(0,5);
+    q.portee=document.querySelector(`input[name="s-${key}"]:checked`)?.value||q.portee;
+    log(p.id,`Réponse${q.portee==="general"?" pour tous les sites":""} : « ${q.titre} » → ${q.reponse}`,true);
+    toast(q.portee==="general"?"Réponse apprise : elle ne sera plus posée":"Réponse envoyée à l'agent");route();
+  }));
+  if(!pid)return;
+  const p=P(pid);if(!p)return;
+  $("#pauseOne")?.addEventListener("click",()=>{togglePause(p);route()});
+  $("#valider")?.addEventListener("click",e=>{
+    const n=+e.target.dataset.next;
+    const msg={3:"Validation 1 donnée. L'agent importe les variables dans le module.",5:"Validation 2 donnée. L'agent construit dans le Designer.",8:"Projet marqué comme déployé."}[n];
+    log(p.id,msg,true);
+    p.step=Math.min(n,7);p.progress=n===3?40:n===5?60:100;p.maj="à l'instant";
+    if(n===3){p.sources.push(["wait","Import des variables","43 variables en cours d'import dans hangar-UG56"])}
+    state.editing=false;toast(msg);route();
+  });
+  $("#modifier")?.addEventListener("click",()=>{state.editing=true;route();document.getElementById("modif")?.focus()});
+  $("#cancelModif")?.addEventListener("click",()=>{state.editing=false;route()});
+  $("#sendModif")?.addEventListener("click",()=>{const v=document.getElementById("modif").value.trim();if(!v){toast("Écrivez ce qu'il faut changer");return}
+    log(p.id,`Demande de modification : « ${v} »`,true);state.editing=false;toast("Envoyé. L'agent met à jour le rapport.");route()});
+}
+setInterval(()=>{simTick++;const sp=document.getElementById("sim");if(sp)sp.innerHTML=simPanel();document.querySelectorAll('[data-act="beaumier"]').forEach(el=>{const e=etat(P("beaumier"));if(e.type==="work")el.firstElementChild.textContent=e.txt})},2000);
+setInterval(()=>{tick++;document.querySelectorAll("[data-act]:not([data-act=beaumier])").forEach(el=>{const e=etat(P(el.dataset.act));if(e.type==="work")el.firstElementChild.textContent=e.txt})},3000);
+addEventListener("hashchange",()=>{state.editing=false;route();scrollTo(0,0)});
+route();
+</script>

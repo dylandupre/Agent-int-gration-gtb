@@ -1,0 +1,20 @@
+{
+  "_note": "Données de démonstration.",
+  "projets": [
+    {"id": 101, "nom": "Château de Montvillargenne", "client": "Cowool", "responsable": "demo", "etape": "Intégration"},
+    {"id": 102, "nom": "Beaumier Val Thorens", "client": "Beaumier", "responsable": "demo", "etape": "Intégration"},
+    {"id": 103, "nom": "Cinéma Melun", "client": "Ville de Melun", "responsable": "collegue-demo", "etape": "Intégration"}
+  ],
+  "devis": {
+    "101": [{"reference": "DEV-DEMO-0412", "lignes": [
+      {"produit": "Intégration CTA", "description": "CTA salle de réception (automate ISMA)", "quantite": 1},
+      {"produit": "Pilotage fil pilote", "description": "Radiateurs du hangar par passerelle UG56", "quantite": 1},
+      {"produit": "Compteur d'énergie", "description": "Compteur d'énergie général", "quantite": 1}
+    ]}],
+    "102": [{"reference": "DEV-DEMO-0388", "lignes": [
+      {"produit": "Intégration CTA", "description": "CTA Hall et CTA Spa", "quantite": 2},
+      {"produit": "Intégration chaufferie", "description": "Chaufferie gaz, 2 chaudières", "quantite": 1},
+      {"produit": "Ventilo-convecteurs", "description": "Ventilo-convecteurs des chambres", "quantite": 84}
+    ]}]
+  }
+}
