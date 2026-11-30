@@ -35,6 +35,12 @@ La base partagée est celle de la page de pilotage : https://claude.ai/artifact/
 - Si `drive = "reel"` dans la config : liste les dossiers clients avec le connecteur
   **Google Drive** de Claude et écris `travail/drive.json`
   (format : `{"<dossier>": [{"nom": ..., "type": ..., "lien": ...}]}`).
+- Lis aussi la collection `reglages` (mêmes options) : `reglages/<ton nom>` contient les réglages
+  de la page (agent actif, projets en même temps, jusqu'où aller seul, prudence, mail).
+  `python -m agent passage` les applique ; si `actif` est faux, arrête le passage.
+- Lis aussi `commandes/<ton nom>` : un « Scanner maintenant » demandé depuis la page.
+- Documents joints aux réponses (`pieces` d'une question : {nom, id}) : récupère-les avec
+  l'outil `Artifact`, action `read`, `path` = l'id, et utilise-les (ex. plans d'étage).
 - Lis les `demandes` non traitées des projets (bouton « Modifier » de la page) : corrige le
   rapport, puis marque la demande `traitee: true`.
 

@@ -19,14 +19,15 @@ const VALIDATIONS={2:{label:"Valider le périmètre et lancer l'import",suivante
                    4:{label:"Valider les maquettes et construire",suivante:5,nom:"Validation 2 : maquettes"}};
 
 /* ---------------------------------------------------------------- état */
-const state={source:"chargement",projets:[],histo:[],reponses:[],meta:null,filtre:"tous",editing:false,vue:"equipe",
+const state={source:"chargement",projets:[],histo:[],reponses:[],meta:null,reglages:{},pieces:{},assets:null,mcp:null,filtre:"tous",editing:false,vue:"equipe",
              db:null,user:null,moi:{id:null,nom:""},noms:{}};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const P=id=>state.projets.find(p=>p.id===id);
 const openQ=p=>(p.questions||[]).filter(q=>q.reponse==null);
 const blockQ=p=>openQ(p).filter(q=>q.bloquante);
 const norm=s=>String(s||"").normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
-const estAMoi=p=>!!state.moi.nom&&!!p.attribue_a&&(norm(p.attribue_a)===norm(state.moi.nom)||norm(state.moi.nom).startsWith(norm(p.attribue_a)+" ")||norm(p.attribue_a).startsWith(norm(state.moi.nom)+" "));
+const nomAffiche=n=>({"demo":"vous","collegue-demo":"un collègue"})[n]||n||"personne";
+const estAMoi=p=>(p.demo&&p.attribue_a==="demo")||!!state.moi.nom&&!!p.attribue_a&&(norm(p.attribue_a)===norm(state.moi.nom)||norm(state.moi.nom).startsWith(norm(p.attribue_a)+" ")||norm(p.attribue_a).startsWith(norm(state.moi.nom)+" "));
 function colOf(p){
   if(blockQ(p).length)return"bloque";
   if(p.etape<=1)return"analyse";
@@ -109,7 +110,7 @@ function card(p){
   const nq=openQ(p).length,e=etat(p);
   const action=VALIDATIONS[p.etape]?(p.etape===2?"Validation 1 à donner":"Validation 2 à donner"):p.etape>=6?"Déploiement à faire":"";
   return `<div class="card ${p.pause?"paused":""}">
-    <div class="cardtop"><div><h3><a href="#p-${esc(p.id)}">${esc(p.nom)}</a></h3><div class="sub">Attribué à ${esc(p.attribue_a||"personne")} · <span class="mono">${esc(p.module)}</span></div></div>
+    <div class="cardtop"><div><h3><a href="#p-${esc(p.id)}">${esc(p.nom)}</a></h3><div class="sub">Attribué à ${esc(nomAffiche(p.attribue_a))} · <span class="mono">${esc(p.module)}</span></div></div>
       <div class="ctrls">${e.type==="work"?`<span class="spin" role="img" aria-label="L'agent travaille"></span>`:""}<button class="pausebtn" data-pause="${esc(p.id)}" aria-pressed="${!!p.pause}" title="${p.pause?"Reprendre":"Mettre en pause"}" aria-label="${p.pause?"Reprendre":"Mettre en pause"} ${esc(p.nom)}">${p.pause?PLAY_SVG:PAUSE_SVG}</button></div></div>
     ${e.type==="pause"?"":`<div class="activity ${e.type}" data-act="${esc(p.id)}"><span class="${e.type==="work"?"dots":""}">${esc(e.txt)}</span></div>`}
     <div class="checks">${p.pause?`<span class="pausedtag">En pause : l'agent ne travaille pas sur ce projet</span>`:(action?`<span class="chip need">${action}</span>`:"")+chips}</div>
@@ -122,7 +123,7 @@ function card(p){
 function viewProjets(){
   if(state.source==="chargement")return `<main class="wrap"><div class="allok" style="margin-top:32px">Chargement des projets…</div></main>`;
   const mes=state.projets.filter(estAMoi);
-  const vue=state.moi.nom&&mes.length?state.vue:"equipe";
+  const vue=mes.length?state.vue:"equipe";
   const vus=vue==="moi"?mes:state.projets;
   const byCol={};COLS.forEach(c=>byCol[c.id]=[]);vus.forEach(p=>byCol[colOf(p)].push(p));
   const cols=COLS.filter(c=>byCol[c.id].length);
@@ -135,8 +136,8 @@ function viewProjets(){
     <div class="scan"><span class="eyebrow">Agents</span><b>${actifs} / ${state.projets.length}</b><span class="muted">projets actifs · ${state.projets.length-actifs} en pause</span></div>
     <div class="scan"><span class="eyebrow">Questions</span><b>${nq}</b><span class="muted">en attente de réponse</span></div>
    </div>
-   <div class="scanbar"><span class="muted">Chaque agent passe toutes les heures de 7 h à 19 h. Le bouton pause d'une carte arrête l'agent sur ce projet.</span>
-     <div class="filters" style="margin:0" role="group" aria-label="Projets affichés">${state.moi.nom?`<button data-vue="moi" aria-pressed="${vue==="moi"}">Mes projets (${mes.length})</button>`:""}<button data-vue="equipe" aria-pressed="${vue==="equipe"}">Toute l'équipe (${state.projets.length})</button></div></div>
+   <div class="scanbar"><span class="muted">Mon agent : ${esc(resumeHoraire(mesReglages()))}. <a href="#reglages">Régler</a></span>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="filters" style="margin:0" role="group" aria-label="Projets affichés">${state.moi.nom||state.projets.some(p=>p.demo)?`<button data-vue="moi" aria-pressed="${vue==="moi"}">Mes projets (${mes.length})</button>`:""}<button data-vue="equipe" aria-pressed="${vue==="equipe"}">Toute l'équipe (${state.projets.length})</button></div><button class="btn sm" id="scanNow">Scanner maintenant</button></div></div>
    ${cols.length?`<div class="board" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">
     ${cols.map(c=>`<section class="col ${c.id==="bloque"?"alert":""}" aria-labelledby="h-${c.id}">
       <div class="colhead"><h2 id="h-${c.id}">${c.titre}</h2><span class="count">${byCol[c.id].length}</span></div>
@@ -207,13 +208,16 @@ function journal(p){
   return `<ul class="timeline" style="margin-top:4px">${h.map(x=>`<li class="${x.humain?"human":""}"><time>${esc(courte(x.date))}</time>${x.par?` · <span class="muted">${esc(x.par)}</span>`:""}<p>${esc(x.texte)}</p></li>`).join("")||"<li><p class='muted'>Rien pour l'instant.</p></li>"}</ul>`;
 }
 
+const CLIP=`<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none"><path d="M10.5 4.5 5.8 9.2a1.5 1.5 0 0 0 2.1 2.1l5-5a3 3 0 0 0-4.2-4.2l-5 5a4.5 4.5 0 0 0 6.4 6.4l4.2-4.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+const piecesHtml=key=>(state.pieces[key]||[]).map((f,i)=>`<span class="piece">${CLIP}${esc(f.nom)}<button class="retirer" data-retirer="${key}" data-i="${i}" aria-label="Retirer ${esc(f.nom)}">×</button></span>`).join("");
 function qItem(p,q,showProject){
   const head=`<div class="qhead"><h4>${esc(q.titre)}</h4><span class="checks">
      ${q.reponse!=null?`<span class="tag dash">Répondu${q.date_reponse?` le ${esc(courte(q.date_reponse))}`:""}</span>`:q.bloquante?`<span class="tag solid">Bloquante</span>`:`<span class="tag">Non bloquante</span>`}
      <span class="tag ${q.portee==="general"?"":"dash"}">${q.portee==="general"?"Tous les sites":"Ce site"}</span></span></div>
    ${showProject?`<a href="#q-${esc(p.id)}" class="muted" style="font-size:12.5px">${esc(p.nom)}</a>`:""}
    <p class="ctx">${esc(q.contexte)}</p>`;
-  if(q.reponse!=null)return `<div class="q done">${head}<div class="ans">${esc(q.reponse)}${q.repondu_par?` <span class="muted">· ${esc(q.repondu_par)}</span>`:""}</div></div>`;
+  const liens=(q.pieces||[]).map(f=>/^(\/_blob\/|https:\/\/)/.test(f.url||"")?`<a class="piece" href="${esc(f.url)}" target="_blank" rel="noopener">${CLIP}${esc(f.nom)}</a>`:`<span class="piece">${CLIP}${esc(f.nom)}</span>`).join("");
+  if(q.reponse!=null)return `<div class="q done">${head}<div class="ans">${esc(q.reponse)}${q.repondu_par?` <span class="muted">· ${esc(q.repondu_par)}</span>`:""}${liens?`<div class="pieces">${liens}</div>`:""}</div></div>`;
   const key=`${p.id}--${q.cle}`.replace(/[^a-zA-Z0-9_-]/g,"_");
   const input=(q.choix||[]).length
     ?`<div class="choices">${q.choix.map(c=>`<label class="opt"><input type="radio" name="c-${key}" value="${esc(c)}"><span>${esc(c)}</span></label>`).join("")}</div>
@@ -223,7 +227,9 @@ function qItem(p,q,showProject){
     <div class="scope" role="radiogroup" aria-label="Portée de la réponse">
       <label><input type="radio" name="s-${key}" value="site" ${q.portee!=="general"?"checked":""}> Seulement pour ce site</label>
       <label><input type="radio" name="s-${key}" value="general" ${q.portee==="general"?"checked":""}> Pour tous les sites, ne plus la poser</label></div>
-    <div><button class="btn primary sm" data-answer="${esc(p.id)}" data-cle="${esc(q.cle)}" data-key="${key}">Répondre</button></div></div>`;
+    <div class="pieces" id="f-${key}">${piecesHtml(key)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary sm" data-answer="${esc(p.id)}" data-cle="${esc(q.cle)}" data-key="${key}">Répondre</button>
+      <label class="btn sm joindre" ${state.assets||!peutEcrire()?"":"hidden"}>${CLIP}Joindre un document<input type="file" multiple data-joindre="${key}" accept=".pdf,.png,.jpg,.jpeg,.svg,.csv,.txt,.md,.json,image/*,application/pdf" hidden></label></div></div>`;
 }
 function questionsOnglet(p){
   const open=openQ(p).sort((a,b)=>b.bloquante-a.bloquante);
@@ -268,11 +274,81 @@ function viewHisto(){
    <div class="filters">${b("tous","Tout")}${b("agent","Agents")}${b("humain","Décisions humaines")}</div>
    <ul class="timeline">${items.map(h=>`<li class="${h.humain?"human":""}"><time>${esc(courte(h.date))}</time> · <a href="#p-${esc(h.projet)}" class="muted">${esc(P(h.projet)?.nom||h.projet)}</a>${h.par?` · <span class="muted">${esc(h.par)}</span>`:""}<p>${esc(h.texte)}</p></li>`).join("")||"<li><p class='muted'>Rien pour l'instant.</p></li>"}</ul></main>`;
 }
+/* Réglages de l'agent de la personne qui regarde : base « reglages/<personne> ».
+   L'agent les lit à chaque passage. Si sa tâche planifiée est connue (trigger_id) et que
+   le connecteur Claude Code Remote est autorisé, l'horaire est aussi appliqué à la tâche. */
+const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"moi";
+const personne=()=>state.projets.some(p=>p.demo)?"demo":(state.moi.nom||"moi");
+const REGLAGES_DEFAUT={actif:true,jours:[1,2,3,4,5],debut:7,fin:19,frequence:1,projets_max:2,prudence:"tres",jusqua:"construction",mails:"",notif:["nouveau","question","rapport","verification"],trigger_id:null};
+const mesReglages=()=>({...REGLAGES_DEFAUT,...(state.reglages[slug(personne())]||{})});
+const JOURS=[[1,"Lun"],[2,"Mar"],[3,"Mer"],[4,"Jeu"],[5,"Ven"],[6,"Sam"],[0,"Dim"]];
+function cronDe(r){
+  const jours=r.jours.slice().sort().join(",")||"1-5";
+  const heures=r.frequence>=24?`${r.debut}`:`${r.debut}-${r.fin}${r.frequence>1?"/"+r.frequence:""}`;
+  return `CRON_TZ=Europe/Paris 7 ${heures} * * ${jours}`;
+}
+function resumeHoraire(r){
+  if(!r.actif)return"Agent arrêté : il ne fait aucun passage";
+  const j=JOURS.filter(([n])=>r.jours.includes(n)).map(([,l])=>l).join(", ")||"aucun jour";
+  return r.frequence>=24?`un passage par jour à ${r.debut} h · ${j}`:`un passage ${r.frequence===1?"toutes les heures":`toutes les ${r.frequence} h`} de ${r.debut} h à ${r.fin} h · ${j}`;
+}
+async function scannerMaintenant(btn){
+  const r=mesReglages();btn&&(btn.disabled=true);
+  try{
+    if(r.trigger_id&&state.mcp){
+      await state.mcp.callTool("Claude Code Remote","fire_trigger",{trigger_id:r.trigger_id,text:"Passage demandé depuis la page de pilotage (Scanner maintenant)."});
+      toast("C'est parti : l'agent fait un passage maintenant.");
+    }else if(peutEcrire()&&!state.projets.some(p=>p.demo)){
+      await state.db.doc(`commandes/${slug(personne())}`).set({scan_demande:maintenant(),par:state.moi.nom||null});
+      toast(r.trigger_id?"Demande enregistrée : autorisez le connecteur Claude Code Remote pour lancer tout de suite.":"Demande enregistrée. Une fois votre agent créé, ce bouton lancera un passage tout de suite.");
+    }else toast("Exemple : une fois votre agent créé, ce bouton lance un passage tout de suite.");
+  }catch(e){toast(e?.code==="not_granted"?"Connecteur non autorisé : le passage se fera à l'heure prévue.":"Impossible de lancer le passage. Réessayez dans un instant.")}
+  btn&&(btn.disabled=false);
+}
+function panneauAgent(){
+  const r=mesReglages();
+  const h=(id,v)=>`<select id="${id}">${Array.from({length:24},(_,i)=>`<option value="${i}" ${i===v?"selected":""}>${i} h</option>`).join("")}</select>`;
+  const opt=(v,cur,l)=>`<option value="${v}" ${String(v)===String(cur)?"selected":""}>${l}</option>`;
+  return `<div class="panel" style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
+      <div><h3>Mon agent</h3><p class="muted" style="margin:4px 0 0">Agent de <b>${esc(personne()==="demo"?"vous (exemple)":personne())}</b> · ${esc(resumeHoraire(r))}</p></div>
+      <button class="btn primary" id="scanNow">Scanner maintenant</button></div>
+    <div class="rgrid">
+      <div class="field"><span class="flabel">État</span><label class="switch"><input type="checkbox" id="r-actif" ${r.actif?"checked":""}><span>Agent actif</span></label></div>
+      <div class="field"><span class="flabel">Jours de travail</span><div class="jours">${JOURS.map(([n,l])=>`<label><input type="checkbox" class="r-jour" value="${n}" ${r.jours.includes(n)?"checked":""}><span>${l}</span></label>`).join("")}</div></div>
+      <div class="field"><label for="r-debut" class="flabel">Début</label>${h("r-debut",r.debut)}</div>
+      <div class="field"><label for="r-fin" class="flabel">Fin</label>${h("r-fin",r.fin)}</div>
+      <div class="field"><label for="r-freq" class="flabel">Fréquence des passages</label><select id="r-freq">${opt(1,r.frequence,"Toutes les heures")}${opt(2,r.frequence,"Toutes les 2 heures")}${opt(4,r.frequence,"Toutes les 4 heures")}${opt(24,r.frequence,"Une fois par jour (heure de début)")}</select></div>
+      <div class="field"><label for="r-max" class="flabel">Projets traités en même temps</label><select id="r-max">${[1,2,3,4,5].map(n=>opt(n,r.projets_max,`${n} projet${n>1?"s":""}`)).join("")}</select><small class="muted">Les autres attendent leur tour. La pause d'une carte reste prioritaire.</small></div>
+      <div class="field"><label for="r-jusqua" class="flabel">Jusqu'où l'agent va seul</label><select id="r-jusqua">${opt("rapport",r.jusqua,"Jusqu'au rapport (lecture seule, pour tester)")}${opt("import",r.jusqua,"Jusqu'à l'import des variables")}${opt("construction",r.jusqua,"Jusqu'à la construction dans le Designer")}</select><small class="muted">Les validations et le déploiement restent toujours humains.</small></div>
+      <div class="field"><label for="r-prudence" class="flabel">Questions</label><select id="r-prudence">${opt("tres",r.prudence,"Au moindre doute (recommandé)")}${opt("normal",r.prudence,"Seulement si une information manque")}</select></div>
+      <div class="field"><label for="r-mail" class="flabel">Mail de notification</label><input type="email" id="r-mail" value="${esc(r.mails)}" placeholder="prenom.nom@scorp-io.com"></div>
+      <div class="field"><span class="flabel">Me prévenir quand</span><div class="jours">${[["nouveau","Nouveau module"],["question","Question"],["rapport","Rapport prêt"],["verification","Vérification finie"]].map(([v,l])=>`<label><input type="checkbox" class="r-notif" value="${v}" ${r.notif.includes(v)?"checked":""}><span>${l}</span></label>`).join("")}</div></div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="r-save">Enregistrer les réglages</button>
+      <span class="muted" style="font-size:12.5px">${r.trigger_id?"L'horaire est appliqué à votre tâche planifiée.":"Votre tâche planifiée n'est pas encore créée : les réglages seront appliqués à sa création."}</span></div>
+  </div>`;
+}
+async function enregistrerReglages(){
+  const v=id=>document.getElementById(id);
+  const r={...mesReglages(),actif:v("r-actif").checked,jours:[...document.querySelectorAll(".r-jour:checked")].map(x=>+x.value),
+    debut:+v("r-debut").value,fin:+v("r-fin").value,frequence:+v("r-freq").value,projets_max:+v("r-max").value,
+    jusqua:v("r-jusqua").value,prudence:v("r-prudence").value,mails:v("r-mail").value.trim(),notif:[...document.querySelectorAll(".r-notif:checked")].map(x=>x.value)};
+  if(r.fin<=r.debut&&r.frequence<24){toast("L'heure de fin doit être après l'heure de début");return}
+  if(!r.jours.length){toast("Choisissez au moins un jour");return}
+  r.cron=cronDe(r);r.maj=maintenant();r.personne=personne();
+  state.reglages[slug(personne())]=r;
+  if(peutEcrire()){
+    try{await state.db.doc(`reglages/${slug(personne())}`).set(r)}catch(e){toast("Enregistrement impossible. Réessayez dans un instant.");return}
+    if(r.trigger_id&&state.mcp){try{await state.mcp.callTool("Claude Code Remote","update_trigger",{trigger_id:r.trigger_id,cron_expression:r.cron,enabled:r.actif});toast("Réglages enregistrés et appliqués à votre agent.");route();return}catch(e){toast("Réglages enregistrés. L'horaire sera appliqué au prochain passage.");route();return}}
+  }
+  toast("Réglages enregistrés.");route();
+}
+
 function viewReglages(){
   const c=(n,s,d)=>`<div class="conn"><div><b>${n}</b><br><small class="muted">${d}</small></div><span class="tag ${s==="ok"?"solid":"dash"}">${s==="ok"?"Connecté":"À connecter"}</span></div>`;
   return `<main class="wrap"><div style="margin-top:24px"><span class="eyebrow">Configuration</span><h2 style="font-size:26px;margin-top:4px">Réglages</h2>
-   <p class="muted" style="max-width:70ch">Les réglages se font dans le dépôt GitHub de l'agent (config/agent.toml) et les clés dans les secrets de l'environnement Claude Code, jamais dans cette page. Aucune IP ni mot de passe affiché.</p></div>
-   <div class="sgrid">
+   <p class="muted" style="max-width:70ch">Chaque personne règle son propre agent : quand il travaille, combien de projets à la fois, jusqu'où il va seul. Les clés des connecteurs restent dans les secrets de l'environnement Claude Code, jamais dans cette page.</p></div>
+   <div class="sgrid">${panneauAgent()}
     <div class="panel"><h3>Connexions</h3>
       ${c("Page de pilotage",state.source==="base"?"ok":"no","Base partagée : projets, questions, validations, historique")}
       ${c("Bastion","no","Liste des modules, connexions, acquisition, export et import des variables")}
@@ -281,13 +357,10 @@ function viewReglages(){
       ${c("Site d'attribution","no","Projets attribués à chaque personne")}
       ${c("Designer SCorp-io","no","Modèles d'objets, contenus, synoptiques. Accès par clé API à définir")}
     </div>
-    <div class="panel"><h3>Scan automatique</h3><ul class="why">
-      <li>Chaque personne a son agent : une tâche planifiée sur son compte Claude.</li>
-      <li>Toutes les heures de 7 h à 19 h, en semaine.</li>
+    <div class="panel"><h3>Détection</h3><ul class="why">
+      <li>Chaque personne a son agent : une tâche planifiée sur son compte Claude, réglée ci-dessus.</li>
       <li>Détection : +1 module sur le bastion depuis le dernier scan.</li>
       <li>Lien entre les sources : même nom pour le module, le projet Odoo, le dossier Drive et le projet Designer.</li></ul></div>
-    <div class="panel"><h3>Notifications par mail</h3>
-      <ul class="why"><li>Nouveau module détecté</li><li>Nouvelle question, surtout si elle est bloquante</li><li>Rapport prêt, validation attendue</li><li>Vérification globale terminée, déploiement à faire</li></ul></div>
     <div class="panel"><h3>Règles de l'agent</h3>
       <ul class="why">
        <li>Au moindre doute, il pose une question. Il ne fait rien au hasard.</li>
@@ -325,18 +398,32 @@ function bind(pid){
   document.querySelectorAll("[data-answer]").forEach(b=>b.addEventListener("click",async()=>{
     const p=P(b.dataset.answer),cle=b.dataset.cle,key=b.dataset.key;
     const c=document.querySelector(`input[name="c-${key}"]:checked`)?.value,t=document.getElementById(`t-${key}`)?.value.trim();
-    if(!c&&!t){toast("Choisissez une option ou écrivez une réponse");return}
+    const pieces=state.pieces[key]||[];
+    if(!c&&!t&&!pieces.length){toast("Choisissez une option, écrivez une réponse ou joignez un document");return}
     const portee=document.querySelector(`input[name="s-${key}"]:checked`)?.value||"site";
-    const reponse=[c,t].filter(Boolean).join(". "),date=maintenant();
-    const questions=p.questions.map(q=>q.cle===cle?{...q,reponse,portee,date_reponse:date,repondu_par:state.moi.nom||null}:q);
+    const reponse=[c,t].filter(Boolean).join(". ")||`Document${pieces.length>1?"s":""} joint${pieces.length>1?"s":""}`,date=maintenant();
+    const questions=p.questions.map(q=>q.cle===cle?{...q,reponse,portee,date_reponse:date,repondu_par:state.moi.nom||null,pieces}:q);
     const q=questions.find(x=>x.cle===cle);
     b.disabled=true;
     const ok=await ecrireProjet(p,{questions},`Réponse${portee==="general"?" pour tous les sites":""} : « ${q.titre} » → ${reponse}`);
     if(ok&&portee==="general"&&peutEcrire()){
       try{await state.db.doc(`reponses/${cle.replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,120)}`).set({cle,titre:q.titre,reponse,origine:p.nom,repondu_par:state.moi.nom||null,date})}catch(e){}
     }
-    if(ok)toast(portee==="general"?"Réponse apprise : elle ne sera plus posée":"Réponse envoyée à l'agent");else b.disabled=false;
+    if(ok){delete state.pieces[key];toast(portee==="general"?"Réponse apprise : elle ne sera plus posée":"Réponse envoyée à l'agent")}else b.disabled=false;
   }));
+  document.querySelectorAll("[data-joindre]").forEach(inp=>inp.addEventListener("change",async()=>{
+    const key=inp.dataset.joindre,files=[...inp.files];inp.value="";if(!files.length)return;
+    const liste=state.pieces[key]=state.pieces[key]||[];
+    for(const f of files){
+      if(!state.assets){liste.push({nom:f.name,url:"",id:null});continue}
+      try{toast(`Envoi de ${f.name}…`);const r=await state.assets.upload(f);liste.push({nom:f.name,url:r.url,id:r.id,type:r.contentType});toast(`${f.name} joint`)}
+      catch(e){toast(e?.code==="too_large"?`${f.name} est trop lourd (20 Mo au plus).`:e?.code==="unsupported_type"?`Type de fichier non accepté : ${f.name}`:`Envoi impossible : ${f.name}`)}
+    }
+    const zone=document.getElementById(`f-${key}`);if(zone){zone.innerHTML=piecesHtml(key);lierRetirer()}
+  }));
+  lierRetirer();
+  document.querySelectorAll("#scanNow").forEach(b=>b.addEventListener("click",()=>scannerMaintenant(b)));
+  $("#r-save")?.addEventListener("click",enregistrerReglages);
   if(!pid)return;const p=P(pid);if(!p)return;
   $("#pauseOne")?.addEventListener("click",()=>basculerPause(p));
   $("#valider")?.addEventListener("click",async e=>{
@@ -349,6 +436,7 @@ function bind(pid){
     const demandes=[...(p.demandes||[]),{texte:v,date:maintenant(),par:state.moi.nom||null,traitee:false}];
     if(await ecrireProjet(p,{demandes},`Demande de modification : « ${v} »`)){state.editing=false;toast("Envoyé. L'agent met à jour le rapport au prochain passage.");route()}});
 }
+function lierRetirer(){document.querySelectorAll("[data-retirer]").forEach(b=>b.onclick=()=>{const k=b.dataset.retirer,l=state.pieces[k]||[];l.splice(+b.dataset.i,1);const z=document.getElementById(`f-${k}`);if(z){z.innerHTML=piecesHtml(k);lierRetirer()}})}
 addEventListener("hashchange",()=>{state.editing=false;route();scrollTo(0,0)});
 
 /* Animation des exemples et rafraîchissement de la ligne d'activité, sans tout redessiner. */
@@ -368,6 +456,10 @@ async function demarrer(){
   if(!db){clearTimeout(secours);apercu();return}
   state.db=db;state.user=user;
   if(user){try{const me=await user.me();state.moi={id:me.id,nom:me.name||""}}catch(e){}}
+  window.claude.use("assets").then(a=>{state.assets=a;if(a&&state.source==="base")route()}).catch(()=>{});
+  window.claude.use("mcp").then(m=>{state.mcp=m}).catch(()=>{});
+  db.collection("reglages").onSnapshot(s=>{state.reglages=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));
+    if(location.hash!=="#reglages"&&state.source==="base")route()},()=>{});
   const par={projets:[],historique:[],reponses:[],meta:[]};
   const arrive=new Set(),noms=["projets","historique","reponses","meta"];
   const maj=()=>{if(arrive.size<noms.length)return;clearTimeout(secours);state.source="base";appliquer(par);

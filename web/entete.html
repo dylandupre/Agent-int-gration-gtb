@@ -239,5 +239,21 @@ label.opt input{accent-color:var(--gtb-texte);margin-top:3px}
 .eq.ok{border-style:solid;border-color:var(--t-40)}
 .eq.now{border-style:solid;border-color:var(--gtb-texte);color:var(--gtb-texte)}
 @media (max-width:1100px){.board{grid-template-columns:1fr!important}}
+
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 18px}
+.flabel{font-size:12.5px;color:var(--t-60)}
+.jours{display:flex;flex-wrap:wrap;gap:6px}
+.jours label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--t-20);border-radius:999px;padding:4px 10px;font-size:12.5px;cursor:pointer}
+.jours label:has(input:checked){border-color:var(--gtb-texte);background:var(--t-06)}
+.jours input,.switch input{accent-color:var(--gtb-texte);margin:0}
+.switch{display:inline-flex;gap:8px;align-items:center;cursor:pointer;padding:8px 0}
+.pieces{display:flex;flex-wrap:wrap;gap:6px}
+.pieces:empty{display:none}
+.piece{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--t-40);border-radius:8px;padding:3px 8px;font-size:12.5px;text-decoration:none}
+a.piece:hover{border-color:var(--gtb-texte)}
+.piece .retirer{border:0;background:transparent;color:var(--t-60);font-size:15px;line-height:1;padding:0 0 0 4px}
+.piece .retirer:hover{color:var(--gtb-texte)}
+.joindre{display:inline-flex;align-items:center;gap:6px}
+.ans .pieces{margin-top:8px}
 </style>
 

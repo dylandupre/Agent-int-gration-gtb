@@ -162,6 +162,18 @@ class Validation(unittest.TestCase):
         self.assertFalse(p.agent_peut_travailler)
 
 
+class Reglages(unittest.TestCase):
+    def test_projets_max_et_mode_test(self):
+        etat = Etat()
+        a = Projet("a", "Site A", "m", attribue_a="moi", etape=Etape.ANALYSE)
+        b = Projet("b", "Site B", "m", attribue_a="moi", etape=Etape.CONSTRUCTION)
+        c = Projet("c", "Site C", "m", attribue_a="moi", etape=Etape.IMPORT)
+        etat.projets = {"a": a, "b": b, "c": c}
+        self.assertEqual([p.id for p in pipeline.a_faire(etat, "moi", projets_max=2)], ["b", "c"])
+        self.assertEqual([p.id for p in pipeline.a_faire(etat, "moi", jusqua="rapport")], ["a"])
+        self.assertEqual([p.id for p in pipeline.a_faire(etat, "moi", jusqua="import")], ["c", "a"])
+
+
 class Variables(unittest.TestCase):
     def export(self):
         return demo().bastion.exporter_variables("cowool-chateau-de-montviallargenne-crear", "hangar-UG56")

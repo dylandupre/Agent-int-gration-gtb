@@ -82,6 +82,17 @@ Puis, dans `config/agent.toml` (copie de `config/agent.example.toml`), passer la
 | Designer | `DESIGNER_URL`, `DESIGNER_CLE_API` | Squelette | Clé API ou compte dédié à l'agent, avec l'équipe technique |
 | Page de pilotage | aucun | **Branchée** | Partager la page à l'équipe (menu Partager), en accès « peut utiliser » pour répondre et valider |
 
+## Réglages de chaque agent (page > Réglages > Mon agent)
+
+Agent actif, jours et heures de travail, fréquence, projets traités en même temps, jusqu'où
+l'agent va seul (rapport, import, construction), prudence des questions, mail de notification.
+Enregistrés dans la base (`reglages/<personne>`), lus par l'agent à chaque passage.
+« Scanner maintenant » lance un passage tout de suite quand la tâche planifiée est connue
+(`trigger_id` dans les réglages) et que le connecteur Claude Code Remote est autorisé.
+
+Dans les réponses aux questions, le bouton « Joindre un document » envoie un fichier (plan,
+liste de points…) que l'agent récupère au passage suivant.
+
 ## Passer des exemples au réel
 
 Les 3 projets d'exemple portent `demo: true`. Avant le premier vrai passage, demander à Claude :

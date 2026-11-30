@@ -42,6 +42,21 @@ def _projet(etat: Etat, ident: str):
     sys.exit(f"Projet introuvable : {ident}")
 
 
+def _reglages(personne: str, dossier: str = "travail/base") -> dict:
+    """Réglages de l'agent écrits depuis la page (collection « reglages », document au nom de la personne)."""
+    from .noms import identifiant
+
+    for nom in (identifiant(personne), personne):
+        f = Path(dossier) / "reglages" / f"{nom}.json"
+        if f.exists():
+            return json.loads(f.read_text(encoding="utf-8"))
+    return {}
+
+
+def _a_faire(etat: Etat, personne: str, reglages: dict):
+    return pipeline.a_faire(etat, personne, reglages.get("projets_max"), reglages.get("jusqua", "construction"))
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="agent", description="Agent Intégration GTB")
     ap.add_argument("--personne")
@@ -99,7 +114,12 @@ def main(argv: list[str] | None = None) -> None:
     etat = Etat.lire(conf.etat)
     sortie: object = None
 
+    reglages = _reglages(conf.personne)
+
     if args.cmd == "passage":
+        if reglages.get("actif") is False:
+            print(json.dumps({"personne": conf.personne, "agent_actif": False}, ensure_ascii=False))
+            return
         c = connecteurs.charger(conf.connecteurs, conf.odoo_domaine)
         scan = pipeline.scanner(etat, c, _maintenant())
         mes = pipeline.attribuer(etat, c, conf.personne)
@@ -114,13 +134,14 @@ def main(argv: list[str] | None = None) -> None:
             "nouveaux_modules": scan.nouveaux,
             "projets_crees": scan.projets_crees,
             "mes_projets": [p.id for p in mes],
-            "a_faire": [{"projet": p.id, "etape": p.etape.libelle} for p in pipeline.a_faire(etat, conf.personne)],
+            "a_faire": [{"projet": p.id, "etape": p.etape.libelle} for p in _a_faire(etat, conf.personne, reglages)],
+            "reglages": {k: reglages.get(k) for k in ("projets_max", "jusqua", "prudence", "mails", "notif") if k in reglages},
             "questions_ouvertes": {p.id: [q.titre for q in p.questions_ouvertes()] for p in mes if p.questions_ouvertes()},
         }
 
     elif args.cmd == "a-faire":
         sortie = [{"projet": p.id, "nom": p.nom, "etape": int(p.etape), "libelle": p.etape.libelle}
-                  for p in pipeline.a_faire(etat, conf.personne)]
+                  for p in _a_faire(etat, conf.personne, reglages)]
 
     elif args.cmd == "trier":
         p = _projet(etat, args.projet)

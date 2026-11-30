@@ -227,6 +227,20 @@ def avancer(etat: Etat, p: Projet, fin_de: Etape, activite: str = "") -> None:
     etat.noter(p.id, f"{fin_de.libelle} : terminée." + (f" {activite}" if activite else ""))
 
 
-def a_faire(etat: Etat, personne: str) -> list[Projet]:
-    """Projets sur lesquels l'agent de `personne` peut travailler maintenant."""
-    return [p for p in etat.projets.values() if p.attribue_a == personne and p.agent_peut_travailler]
+JUSQUA = {"rapport": Etape.VALIDATION_1, "import": Etape.VALIDATION_2, "construction": Etape.DEPLOIEMENT}
+
+
+def a_faire(etat: Etat, personne: str, projets_max: int | None = None, jusqua: str = "construction") -> list[Projet]:
+    """Projets sur lesquels l'agent de `personne` peut travailler maintenant.
+
+    Réglages de la page (Réglages > Mon agent) :
+    - projets_max : nombre de projets traités en même temps ; les plus avancés passent d'abord ;
+    - jusqua : « rapport » (lecture seule, pour tester), « import » ou « construction ».
+    """
+    limite = JUSQUA.get(jusqua, Etape.DEPLOIEMENT)
+    possibles = [
+        p for p in etat.projets.values()
+        if p.attribue_a == personne and p.agent_peut_travailler and p.etape < limite
+    ]
+    possibles.sort(key=lambda p: (-int(p.etape), p.nom))
+    return possibles[:projets_max] if projets_max else possibles

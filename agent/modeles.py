@@ -62,6 +62,7 @@ class Question:
     repondu_par: Optional[str] = None
     date_reponse: Optional[str] = None
     origine: Optional[str] = None  # projet où la réponse a été donnée, si appliquée ailleurs
+    pieces: list[dict] = field(default_factory=list)  # documents joints depuis la page : {nom, id, url}
 
     @property
     def ouverte(self) -> bool:
