@@ -19,7 +19,7 @@ const VALIDATIONS={2:{label:"Valider le périmètre et lancer l'import",suivante
                    4:{label:"Valider les maquettes et construire",suivante:5,nom:"Validation 2 : maquettes"}};
 
 /* ---------------------------------------------------------------- état */
-const state={source:"chargement",projets:[],histo:[],reponses:[],meta:null,reglages:{},pieces:{},assets:null,mcp:null,filtre:"tous",editing:false,vue:"equipe",
+const state={source:"chargement",projets:[],histo:[],reponses:[],meta:null,reglages:{},pieces:{},assets:null,mcp:null,conso:[],outils:[],couts:{},filtreOutils:"tous",pieceOutil:null,filtre:"tous",editing:false,vue:"equipe",
              db:null,user:null,moi:{id:null,nom:""},noms:{}};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const P=id=>state.projets.find(p=>p.id===id);
@@ -51,6 +51,7 @@ function appliquer(par){
   state.histo=par.historique.slice().sort((a,b)=>(b.tri||tri(b.date)).localeCompare(a.tri||tri(a.date)));
   state.reponses=par.reponses;
   state.meta=par.meta.find(m=>m.id==="scan")||null;
+  state.couts=par.meta.find(m=>m.id==="couts")||state.couts||{};
 }
 let toastT;
 function toast(msg){let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
@@ -99,8 +100,8 @@ function header(view){
   const badge=state.source==="base"?(state.projets.some(p=>p.demo)?"Exemples · base partagée":"Base partagée"):state.source==="chargement"?"Chargement…":"Aperçu · exemples";
   return `<header class="top"><div class="wrap toprow">
     <div class="brand"><div class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 14c3 0 3-10 6-10s3 10 6 10" stroke="#EEECF1" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-      <div><h1>Dydy<small>Detect · Yield · Design · You decide — l'agent d'intégration GTB</small></h1></div></div>
-    <nav class="tabs" aria-label="Sections">${tab("projets","Projets")}${tab("questions",`Questions ${nq?`<span class="badge">${nq}</span>`:""}`)}${tab("historique","Historique")}${tab("reglages","Réglages")}</nav>
+      <div><h1>Dydy <span class="mono" style="font-size:12px;font-weight:400;color:var(--t-60)">v${esc(VERSION)}</span><small>Detect · Yield · Design · You decide — l'agent d'intégration GTB</small></h1></div></div>
+    <nav class="tabs" aria-label="Sections">${tab("projets","Projets")}${tab("questions",`Questions ${nq?`<span class="badge">${nq}</span>`:""}`)}${tab("outils","Outils")}${tab("consommation","Consommation")}${tab("historique","Historique")}${tab("reglages","Réglages")}</nav>
     <span class="demo">${badge}</span>
   </div></header>`;
 }
@@ -164,6 +165,7 @@ function actionsPanel(p){
       ${nb?`<p class="note q" style="margin:0">${nb} question${nb>1?"s":""} bloquante${nb>1?"s":""} à répondre avant de valider. <a href="#q-${esc(p.id)}">Voir</a></p>`:""}
       <div class="row"><button class="btn primary" id="valider" ${nb||p.pause?"disabled":""}>${v.label}</button><button class="btn" id="modifier">Modifier</button></div>${edit}`
      :`${e.type!=="work"?`<p class="muted" style="margin:0">${esc(e.txt||"")}</p>`:""}<div class="progress"><i style="width:${p.progression||0}%"></i></div><span class="muted">${p.progression||0} %${p.maj?` · mis à jour le ${esc(courte(p.maj))}`:""}</span>`}
+    ${(()=>{const j=jetonsDuProjet(p.id);return j.passages?`<p class="muted" style="margin:0;font-size:13px">Jetons consommés : <b style="color:var(--gtb-texte)">${jetonsCourt(j.total)}</b> sur ${j.passages} passage${j.passages>1?"s":""}${coutDe({total:0})!==null?` · environ ${euros(state.conso.filter(c=>(c.projets||[]).includes(p.id)).reduce((s,c)=>s+(coutDe(c.jetons)||0)/(c.projets.length||1),0))}`:""}. <a href="#consommation">Détail</a></p>`:""})()}
     <div class="row"><button class="btn sm" id="pauseOne">${p.pause?"Reprendre ce projet":"Mettre en pause"}</button></div>
   </div>`;
 }
@@ -348,7 +350,7 @@ function viewReglages(){
   const c=(n,s,d)=>`<div class="conn"><div><b>${n}</b><br><small class="muted">${d}</small></div><span class="tag ${s==="ok"?"solid":"dash"}">${s==="ok"?"Connecté":"À connecter"}</span></div>`;
   return `<main class="wrap"><div style="margin-top:24px"><span class="eyebrow">Configuration</span><h2 style="font-size:26px;margin-top:4px">Réglages</h2>
    <p class="muted" style="max-width:70ch">Chaque personne règle son propre agent : quand il travaille, combien de projets à la fois, jusqu'où il va seul. Les clés des connecteurs restent dans les secrets de l'environnement Claude Code, jamais dans cette page.</p></div>
-   <div class="sgrid">${panneauAgent()}
+   <div class="sgrid">${panneauAgent()}${panneauVersions()}
     <div class="panel"><h3>Connexions</h3>
       ${c("Page de pilotage",state.source==="base"?"ok":"no","Base partagée : projets, questions, validations, historique")}
       ${c("Bastion","no","Liste des modules, connexions, acquisition, export et import des variables")}
@@ -382,6 +384,8 @@ function route(){
   else if(h==="questions"){view="questions";html=viewQuestions()}
   else if(h==="historique"){view="historique";html=viewHisto()}
   else if(h==="reglages"){view="reglages";html=viewReglages()}
+  else if(h==="outils"){view="outils";html=viewOutils()}
+  else if(h==="consommation"){view="consommation";html=viewConso()}
   else html=viewProjets();
   document.getElementById("app").innerHTML=header(view)+html;
   bind(m?m[2]:null);
@@ -424,6 +428,7 @@ function bind(pid){
   lierRetirer();
   document.querySelectorAll("#scanNow").forEach(b=>b.addEventListener("click",()=>scannerMaintenant(b)));
   $("#r-save")?.addEventListener("click",enregistrerReglages);
+  lierSuivi();
   if(!pid)return;const p=P(pid);if(!p)return;
   $("#pauseOne")?.addEventListener("click",()=>basculerPause(p));
   $("#valider")?.addEventListener("click",async e=>{
@@ -458,6 +463,9 @@ async function demarrer(){
   if(user){try{const me=await user.me();state.moi={id:me.id,nom:me.name||""}}catch(e){}}
   window.claude.use("assets").then(a=>{state.assets=a;if(a&&state.source==="base")route()}).catch(()=>{});
   window.claude.use("mcp").then(m=>{state.mcp=m}).catch(()=>{});
+  const reafficher=()=>{if(state.source!=="base")return;const a=document.activeElement;if(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))return;route()};
+  db.collection("consommation").orderBy("tri","desc").limit(500).onSnapshot(s=>{state.conso=s.docs.map(d=>({id:d.id,...d.data()}));reafficher()},()=>{});
+  db.collection("outils").onSnapshot(s=>{state.outils=s.docs.map(d=>({id:d.id,...d.data()}));reafficher()},()=>{});
   db.collection("reglages").onSnapshot(s=>{state.reglages=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));
     if(location.hash!=="#reglages"&&state.source==="base")route()},()=>{});
   const par={projets:[],historique:[],reponses:[],meta:[]};

@@ -99,6 +99,15 @@ def main(argv: list[str] | None = None) -> None:
     a.add_argument("--etape", required=True, type=int, help="Numéro de l'étape terminée (0 à 7)")
     a.add_argument("--activite", default="")
 
+    sp.add_parser("version", help="Version de Dydy")
+    ou = sp.add_parser("outils", help="Outils que Dydy doit utiliser (catalogue + ajouts de la page)")
+    ou.add_argument("--dossier", default="travail/base")
+    ou.add_argument("--etape", type=int, help="Seulement ceux d'une étape (1 à 8)")
+    co = sp.add_parser("consommation", help="Mesurer les jetons du passage en cours")
+    co.add_argument("--projets", default="", help="Projets travaillés pendant le passage, séparés par des virgules")
+    co.add_argument("--journal", help="Journal de session à mesurer (sinon la session en cours)")
+    co.add_argument("--depuis", help="Horodatage ISO du début du passage")
+    co.add_argument("--sortie", default="travail/consommation.json")
     b1 = sp.add_parser("depuis-base", help="Construire travail/etat.json depuis l'export de la base")
     b1.add_argument("--dossier", default="travail/base")
     b2 = sp.add_parser("vers-base", help="Écrire les opérations à envoyer à la base")
@@ -208,6 +217,34 @@ def main(argv: list[str] | None = None) -> None:
         etat.noter(p.id, "Projet mis en pause." if p.pause else "Projet repris.", humain=True)
         sortie = {"ok": True, "pause": p.pause}
 
+    elif args.cmd == "version":
+        from . import __version__
+
+        sortie = {"version": __version__}
+
+    elif args.cmd == "outils":
+        base = json.loads((Path(__file__).parent / "outils.json").read_text(encoding="utf-8"))
+        par_id = {o["id"]: o for o in base}
+        for f in sorted((Path(args.dossier) / "outils").glob("*.json")):
+            o = json.loads(f.read_text(encoding="utf-8"))
+            o = o.get("data", o)
+            par_id[o.get("id", f.stem)] = {**par_id.get(o.get("id", f.stem), {}), **o}
+        sortie = [o for o in par_id.values()
+                  if o.get("actif", True) is not False and (args.etape is None or args.etape in o.get("etapes", []))]
+
+    elif args.cmd == "consommation":
+        from . import __version__
+        from .consommation import enregistrement, mesurer, trouver_journal
+
+        journal = Path(args.journal) if args.journal else trouver_journal()
+        if not journal or not journal.exists():
+            sys.exit("Erreur : journal de session introuvable, consommation non mesurée.")
+        projets = [p.strip() for p in args.projets.split(",") if p.strip()]
+        doc = enregistrement(conf.personne, projets, mesurer(journal, args.depuis), __version__)
+        Path(args.sortie).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.sortie).write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+        sortie = doc
+
     elif args.cmd == "depuis-base":
         from .base import depuis_base
 
@@ -223,6 +260,10 @@ def main(argv: list[str] | None = None) -> None:
         f = Path(args.dossier) / "etat-initial.json"
         avant = Etat.depuis_dict(json.loads(f.read_text(encoding="utf-8"))) if f.exists() else None
         ops = vers_base(etat, avant)
+        conso = Path("travail/consommation.json")
+        if conso.exists():
+            doc = json.loads(conso.read_text(encoding="utf-8"))
+            ops.append({"op": "set", "collection": "consommation", "doc_id": doc["id"], "data": doc})
         Path(args.sortie).parent.mkdir(parents=True, exist_ok=True)
         Path(args.sortie).write_text(json.dumps(ops, ensure_ascii=False, indent=1), encoding="utf-8")
         sortie = {"operations": len(ops), "fichier": args.sortie}

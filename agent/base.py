@@ -104,7 +104,10 @@ def vers_base(etat: Etat, avant: Etat | None = None) -> list[dict]:
         if i not in connus:
             ops.append({"op": "set", "collection": "historique", "doc_id": i, "data": {**e.__dict__, "tri": _tri_date(e.date)}})
 
-    meta = {"modules_connus": etat.modules_connus, "nb_modules": etat.nb_modules, "dernier_scan": etat.dernier_scan}
+    from . import __version__
+
+    meta = {"modules_connus": etat.modules_connus, "nb_modules": etat.nb_modules, "dernier_scan": etat.dernier_scan,
+            "version": __version__}
     if (avant.modules_connus, avant.nb_modules, avant.dernier_scan) != (etat.modules_connus, etat.nb_modules, etat.dernier_scan):
         ops.append({"op": "set", "collection": "meta", "doc_id": "scan", "data": meta})
     return ops

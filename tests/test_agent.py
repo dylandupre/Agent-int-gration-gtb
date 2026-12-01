@@ -250,5 +250,47 @@ class Base(unittest.TestCase):
         self.assertEqual([(o["collection"], o["doc_id"]) for o in ops], [("projets", "cinema-melun")])
 
 
+class Consommation(unittest.TestCase):
+    def test_mesure_sans_double_compte(self):
+        import json, tempfile
+        from pathlib import Path
+        from agent.consommation import cout, enregistrement, mesurer
+
+        u = {"input_tokens": 10, "output_tokens": 200, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": 5000}
+        lignes = [
+            {"requestId": "r1", "timestamp": "2026-12-02T08:00:00Z", "message": {"id": "m1", "model": "claude-x", "usage": u}},
+            {"requestId": "r1", "timestamp": "2026-12-02T08:00:01Z", "message": {"id": "m1", "model": "claude-x", "usage": u}},
+            {"requestId": "r2", "timestamp": "2026-12-02T08:05:00Z", "message": {"id": "m2", "model": "claude-x", "usage": u}},
+            {"type": "user", "message": {"content": "bonjour"}},
+            "ligne cassée",
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d, "s.jsonl")
+            f.write_text("\n".join(json.dumps(l) if isinstance(l, dict) else l for l in lignes))
+            m = mesurer(f)
+            self.assertEqual(m["reponses"], 2)
+            self.assertEqual(m["jetons"]["sortie"], 400)
+            self.assertEqual(m["jetons"]["total"], 2 * 6210)
+            self.assertEqual(mesurer(f, depuis="2026-12-02T08:01:00Z")["reponses"], 1)
+            doc = enregistrement("demo", ["a"], m, "0.4.0")
+            self.assertEqual(doc["duree_s"], 300)
+            self.assertEqual(doc["version"], "0.4.0")
+        prix = {"entree": 3, "sortie": 15, "cache_ecriture": 3.75, "cache_lecture": 0.3}
+        self.assertAlmostEqual(cout({"entree": 1_000_000, "sortie": 0, "cache_ecriture": 0, "cache_lecture": 0}, prix), 3.0)
+        self.assertIsNone(cout(m["jetons"], {"entree": 3}))
+
+    def test_catalogue_des_outils(self):
+        import json
+        from pathlib import Path
+
+        outils = json.loads(Path("agent/outils.json").read_text(encoding="utf-8"))
+        ids = [o["id"] for o in outils]
+        self.assertEqual(len(ids), len(set(ids)))
+        for o in outils:
+            self.assertIn(o["type"], {"skill", "artefact", "connecteur", "document"})
+            self.assertTrue(all(1 <= e <= 8 for e in o["etapes"]))
+            self.assertTrue(o.get("lien", "https://").startswith("https://"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -255,5 +255,10 @@ a.piece:hover{border-color:var(--gtb-texte)}
 .piece .retirer:hover{color:var(--gtb-texte)}
 .joindre{display:inline-flex;align-items:center;gap:6px}
 .ans .pieces{margin-top:8px}
+.outils-grille{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.outil.inactif{opacity:.55}
+.lignes-versions{display:flex;flex-direction:column}
+.version{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--t-06)}
+@media (max-width:560px){.version{grid-template-columns:1fr}}
 </style>
 

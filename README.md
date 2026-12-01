@@ -84,6 +84,19 @@ Puis, dans `config/agent.toml` (copie de `config/agent.example.toml`), passer la
 | Designer | `DESIGNER_URL`, `DESIGNER_CLE_API` | Squelette | Clé API ou compte dédié à l'agent, avec l'équipe technique |
 | Page de pilotage | aucun | **Branchée** | Partager la page à l'équipe (menu Partager), en accès « peut utiliser » pour répondre et valider |
 
+## Outils, consommation et versions (page de pilotage)
+
+- **Outils** : les skills, artefacts, connecteurs et documents que Dydy utilise, par étape
+  (catalogue de départ : `agent/outils.json`). On peut en ajouter depuis la page, avec un
+  fichier joint (SKILL.md, PDF) ; Dydy les lit au passage suivant. « Utilisé par Dydy » décoché :
+  il l'ignore.
+- **Consommation** : à la fin de chaque passage, `python -m agent consommation` lit les jetons
+  réels dans le journal de la session Claude Code (sans double compte) et les enregistre. La
+  page montre le mois, les 30 derniers jours, par personne, par projet, par type de jeton, et
+  un coût estimé si les prix sont renseignés.
+- **Versions** : numéro dans `agent/__init__.py`, journal dans `CHANGELOG.md`, étiquette Git
+  `vX.Y.Z` par version. Chaque passage enregistre sa version.
+
 ## Réglages de chaque agent (page > Réglages > Mon agent)
 
 Agent actif, jours et heures de travail, fréquence, projets traités en même temps, jusqu'où

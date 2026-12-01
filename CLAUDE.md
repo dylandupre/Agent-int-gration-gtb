@@ -41,6 +41,12 @@ La base partagée est celle de la page de pilotage : https://claude.ai/artifact/
 - Lis aussi `commandes/<ton nom>` : un « Scanner maintenant » demandé depuis la page.
 - Documents joints aux réponses (`pieces` d'une question : {nom, id}) : récupère-les avec
   l'outil `Artifact`, action `read`, `path` = l'id, et utilise-les (ex. plans d'étage).
+- Lis aussi la collection `outils` (mêmes options), puis `python -m agent outils` : la liste des
+  skills, artefacts, connecteurs et documents à utiliser, avec leurs étapes. Ceux qui ont
+  `actif: false` sont ignorés. Un outil ajouté depuis la page peut avoir un fichier joint
+  (`piece` : {nom, id}, souvent un SKILL.md) : lis-le avec l'outil `Artifact`, action `read`,
+  `path` = l'id, et suis-le comme un skill. Un artefact (`lien`) se lit avec `Artifact` `read`.
+- Note l'heure de début du passage (horodatage ISO) : elle sert à mesurer la consommation.
 - Lis les `demandes` non traitées des projets (bouton « Modifier » de la page) : corrige le
   rapport, puis marque la demande `traitee: true`.
 
@@ -97,6 +103,10 @@ bloquante, rapport prêt, vérification terminée.
 ### 6. Enregistrer l'état partagé
 - Vide `activite` des projets sur lesquels tu as fini de travailler (la page n'affiche
   l'anneau qui tourne que si `activite` est rempli).
+- Mesure la consommation du passage :
+  `python -m agent consommation --projets <ids travaillés, séparés par des virgules> --depuis <heure de début ISO>`.
+  Elle lit les jetons réels dans le journal de ta session Claude Code et écrit
+  `travail/consommation.json`, que `vers-base` ajoute à la collection `consommation`.
 - `python -m agent vers-base --dossier travail/base` écrit `travail/vers-base.json` :
   uniquement les documents que tu as changés.
 - Envoie-les avec `ArtifactData` action `batch` (50 écritures au plus par appel), chaque
