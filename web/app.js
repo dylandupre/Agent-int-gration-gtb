@@ -1,4 +1,4 @@
-/* Page de pilotage de DYDY, l'agent d'intégration GTB.
+/* Page de pilotage de Dydy, l'agent d'intégration GTB.
    Source des données : la base partagée de la page (capacité db), écrite par les agents
    à chaque passage et par l'équipe depuis cette page (réponses, validations, pause).
    Sans base (aperçu hors connexion), la page affiche les exemples embarqués. */
@@ -99,7 +99,7 @@ function header(view){
   const badge=state.source==="base"?(state.projets.some(p=>p.demo)?"Exemples · base partagée":"Base partagée"):state.source==="chargement"?"Chargement…":"Aperçu · exemples";
   return `<header class="top"><div class="wrap toprow">
     <div class="brand"><div class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 14c3 0 3-10 6-10s3 10 6 10" stroke="#EEECF1" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-      <div><h1>DYDY<small>Detect · Yield · Design · You decide — l'agent d'intégration GTB</small></h1></div></div>
+      <div><h1>Dydy<small>Detect · Yield · Design · You decide — l'agent d'intégration GTB</small></h1></div></div>
     <nav class="tabs" aria-label="Sections">${tab("projets","Projets")}${tab("questions",`Questions ${nq?`<span class="badge">${nq}</span>`:""}`)}${tab("historique","Historique")}${tab("reglages","Réglages")}</nav>
     <span class="demo">${badge}</span>
   </div></header>`;

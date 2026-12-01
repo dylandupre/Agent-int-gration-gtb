@@ -1,9 +1,9 @@
 ---
 name: agent-integration-gtb
-description: "DYDY (Detect · Yield · Design · You decide), agent autonome d'intégration GTB SCorp-io : détecte un nouveau module sur le bastion, réunit projet Odoo, devis et dossier client du Drive, pose une question au moindre doute, puis intègre le site dans le Designer après validation, en enchaînant les skills SCorp-io. Un humain déploie."
+description: "Dydy (Detect · Yield · Design · You decide), agent autonome d'intégration GTB SCorp-io : détecte un nouveau module sur le bastion, réunit projet Odoo, devis et dossier client du Drive, pose une question au moindre doute, puis intègre le site dans le Designer après validation, en enchaînant les skills SCorp-io. Un humain déploie."
 ---
 
-# DYDY, l'agent d'intégration GTB
+# Dydy, l'agent d'intégration GTB
 
 Detect · Yield · Design · You decide : il détecte, il produit, il construit, vous décidez.
 

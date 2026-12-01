@@ -1,4 +1,4 @@
-"""DYDY, l'agent d'intégration GTB SCorp-io.
+"""Dydy, l'agent d'intégration GTB SCorp-io.
 
 Detect · Yield · Design · You decide : il détecte, il produit, il construit, vous décidez.
 

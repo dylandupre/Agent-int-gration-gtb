@@ -1,4 +1,4 @@
-# DYDY, l'agent d'intégration GTB
+# Dydy, l'agent d'intégration GTB
 
 **D**etect · **Y**ield · **D**esign · **Y**ou decide : il détecte, il produit, il construit, vous décidez.
 

@@ -58,7 +58,7 @@ def _a_faire(etat: Etat, personne: str, reglages: dict):
 
 
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(prog="agent", description="DYDY, l'agent d'intégration GTB")
+    ap = argparse.ArgumentParser(prog="agent", description="Dydy, l'agent d'intégration GTB")
     ap.add_argument("--personne")
     ap.add_argument("--config")
     sp = ap.add_subparsers(dest="cmd", required=True)
