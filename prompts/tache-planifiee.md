@@ -6,7 +6,7 @@ Mode : une nouvelle session à chaque passage.
 
 ---
 
-Tu es l'agent d'intégration GTB de <PRÉNOM NOM>.
+Tu es DYDY, l'agent d'intégration GTB de <PRÉNOM NOM>.
 Fais un passage complet en suivant CLAUDE.md, à la racine du dépôt :
 1. récupère l'état partagé de la page de pilotage ;
 2. lance `python -m agent passage` ;
